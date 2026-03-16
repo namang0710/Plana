@@ -1,0 +1,2419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Plana — App Prototype</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --cream: #F5F0E8;
+    --warm-white: #FAF8F4;
+    --charcoal: #1C1A18;
+    --charcoal-mid: #3A3733;
+    --charcoal-light: #6B6762;
+    --terracotta: #C4614A;
+    --terracotta-light: #E8957E;
+    --terracotta-pale: #F5DDD7;
+    --sage: #7A9E7E;
+    --sage-pale: #DDE8DD;
+    --gold: #C9A84C;
+    --gold-pale: #F2EAD3;
+    --border: rgba(28,26,24,0.1);
+    --border-mid: rgba(28,26,24,0.18);
+    --shadow-card: 0 8px 32px rgba(28,26,24,0.12);
+    --shadow-top: 0 -4px 20px rgba(28,26,24,0.08);
+    --font-display: 'Poppins', sans-serif;
+    --font-body: 'Poppins', sans-serif;
+    --radius-sm: 10px;
+    --radius-md: 16px;
+    --radius-lg: 24px;
+    --radius-xl: 32px;
+  }
+
+  body {
+    background: #2C2A27;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    overflow: hidden;
+  }
+
+  /* DEVICE SHELL */
+  .device {
+    width: 390px;
+    height: 844px;
+    background: var(--warm-white);
+    border-radius: 48px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.08), 0 32px 80px rgba(0,0,0,0.6), inset 0 0 0 1px rgba(255,255,255,0.04);
+    flex-shrink: 0;
+  }
+
+  /* SCREENS */
+  .screen {
+    position: absolute;
+    inset: 0;
+    background: var(--warm-white);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4,0,0.2,1);
+    transform: translateX(100%);
+  }
+  .screen.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+  .screen.slide-out-left { transform: translateX(-30%); opacity: 0; }
+  .screen.slide-in-right { transform: translateX(100%); opacity: 0; }
+  .screen.overlay-in { transform: translateY(0); }
+  .screen.overlay { transform: translateY(100%); }
+
+  /* STATUS BAR */
+  .status-bar {
+    height: 44px;
+    padding: 14px 20px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--charcoal);
+    letter-spacing: 0.2px;
+    position: relative;
+    z-index: 10;
+  }
+  .status-bar .notch {
+    position: absolute;
+    top: 0; left: 50%; transform: translateX(-50%);
+    width: 120px; height: 30px;
+    background: var(--warm-white);
+    border-radius: 0 0 20px 20px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .status-bar .notch-inner {
+    width: 80px; height: 22px;
+    background: var(--charcoal);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .notch-cam { width: 10px; height: 10px; background: #1a1a1a; border-radius: 50%; border: 2px solid #333; }
+  .status-icons { display: flex; align-items: center; gap: 5px; }
+  .battery { width: 22px; height: 11px; border: 1.5px solid var(--charcoal); border-radius: 3px; position: relative; }
+  .battery::after { content:''; position:absolute; right:-4px; top:50%; transform:translateY(-50%); width:2px; height:5px; background:var(--charcoal); border-radius:0 1px 1px 0; }
+  .battery-fill { height: 100%; width: 75%; background: var(--charcoal); border-radius: 1.5px; }
+  .wifi-icon { font-size: 11px; }
+
+  /* NAV BAR */
+  .nav-bar {
+    height: 83px;
+    background: var(--warm-white);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    padding-top: 12px;
+    flex-shrink: 0;
+    box-shadow: var(--shadow-top);
+    position: relative;
+    z-index: 100;
+  }
+  .nav-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 4px 0;
+    transition: all 0.2s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-icon {
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    transition: transform 0.2s;
+  }
+  .nav-tab.active .nav-icon { color: var(--terracotta); }
+  .nav-tab:not(.active) .nav-icon { color: var(--charcoal-light); }
+  .nav-tab.active:active .nav-icon, .nav-tab:active .nav-icon { transform: scale(0.88); }
+  .nav-label {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+  }
+  .nav-tab.active .nav-label { color: var(--terracotta); }
+  .nav-tab:not(.active) .nav-label { color: var(--charcoal-light); }
+  .nav-dot {
+    width: 5px; height: 5px;
+    background: var(--terracotta);
+    border-radius: 50%;
+    position: absolute;
+    top: 10px;
+    transform: translateX(8px);
+  }
+
+  /* SCROLLABLE CONTENT */
+  .scroll-content {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 20px 20px;
+  }
+  .scroll-content::-webkit-scrollbar { display: none; }
+
+  /* TYPOGRAPHY */
+  .display-title {
+    font-family: var(--font-display);
+    font-size: 38px;
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--charcoal);
+    letter-spacing: -0.5px;
+  }
+  .screen-title {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--charcoal);
+    letter-spacing: -0.3px;
+  }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--charcoal-light);
+  }
+
+  /* BUTTONS */
+  .btn-primary {
+    width: 100%;
+    height: 54px;
+    background: var(--charcoal);
+    color: white;
+    border: none;
+    border-radius: var(--radius-lg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: all 0.18s;
+    -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-primary:active { transform: scale(0.97); background: var(--charcoal-mid); }
+  .btn-primary.terracotta { background: var(--terracotta); }
+  .btn-primary.terracotta:active { background: #B05540; }
+  .btn-secondary {
+    width: 100%;
+    height: 54px;
+    background: transparent;
+    color: var(--charcoal);
+    border: 1.5px solid var(--border-mid);
+    border-radius: var(--radius-lg);
+    font-family: var(--font-body);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-secondary:active { background: var(--cream); transform: scale(0.97); }
+  .btn-ghost {
+    background: none; border: none;
+    font-family: var(--font-body);
+    font-size: 14px;
+    color: var(--charcoal-light);
+    cursor: pointer;
+    padding: 12px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .btn-ghost:active { color: var(--charcoal); }
+
+  /* BACK BTN */
+  .back-btn {
+    width: 36px; height: 36px;
+    background: var(--cream);
+    border: none;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .back-btn:active { transform: scale(0.92); background: var(--border); }
+
+  /* TOP NAV */
+  .top-nav {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    flex-shrink: 0;
+  }
+  .top-nav-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 400;
+    color: var(--charcoal);
+  }
+
+  /* ======================== SCREEN: SPLASH ======================== */
+  #screen-splash {
+    background: var(--charcoal);
+    justify-content: space-between;
+  }
+  .splash-top {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    padding: 60px 32px 0;
+  }
+  .splash-logo {
+    font-family: 'Poppins', sans-serif;
+    font-size: 52px;
+    font-weight: 400;
+    color: var(--cream);
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .splash-logo span { color: var(--terracotta-light); font-weight: 400; }
+  .splash-tagline {
+    font-family: var(--font-body);
+    font-size: 15px;
+    color: rgba(245,240,232,0.55);
+    text-align: center;
+    line-height: 1.6;
+    font-weight: 300;
+    letter-spacing: 0.3px;
+  }
+  .splash-illustration {
+    width: 220px;
+    height: 220px;
+    margin: 32px auto 0;
+    position: relative;
+  }
+  .splash-card-stack {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .splash-card {
+    position: absolute;
+    width: 140px; height: 180px;
+    border-radius: 20px;
+    overflow: hidden;
+  }
+  .splash-card-1 { background: linear-gradient(135deg, #C4614A 0%, #8B3A28 100%); transform: rotate(-6deg) translate(-20px, 10px); }
+  .splash-card-2 { background: linear-gradient(135deg, #7A9E7E 0%, #4A6E4F 100%); transform: rotate(3deg) translate(20px, -5px); }
+  .splash-card-3 { background: linear-gradient(135deg, #C9A84C 0%, #8B6E28 100%); transform: rotate(-1deg); }
+  .splash-card-inner { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; padding: 12px; }
+  .splash-card-name { font-family: var(--font-display); font-size: 16px; color: white; font-weight: 400; }
+  .splash-card-sub { font-size: 11px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+  .splash-bottom {
+    padding: 32px 24px 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .splash-bottom .btn-primary { background: var(--terracotta); }
+  .splash-bottom .btn-ghost { color: rgba(245,240,232,0.5); text-align: center; }
+
+  /* ======================== SCREEN: ONBOARDING CAROUSEL ======================== */
+  #screen-carousel {
+    background: var(--warm-white);
+    justify-content: space-between;
+  }
+  .carousel-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 32px;
+    gap: 24px;
+  }
+  .carousel-visual {
+    width: 260px;
+    height: 260px;
+    background: var(--cream);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 72px;
+    flex-shrink: 0;
+  }
+  .carousel-text { text-align: center; }
+  .carousel-text h2 {
+    font-family: 'Poppins', sans-serif;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--charcoal);
+    line-height: 1.3;
+    margin-bottom: 12px;
+    letter-spacing: -0.2px;
+  }
+  .carousel-text p { font-size: 15px; color: var(--charcoal-light); line-height: 1.6; }
+  .carousel-dots { display: flex; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border-mid); transition: all 0.2s; }
+  .dot.active { width: 24px; border-radius: 4px; background: var(--terracotta); }
+  .carousel-footer { padding: 20px 24px 44px; display: flex; flex-direction: column; gap: 12px; width: 100%; }
+
+  /* ======================== SCREEN: AUTH ======================== */
+  #screen-auth { background: var(--warm-white); }
+  .auth-header { padding: 60px 28px 32px; }
+  .auth-body { padding: 0 24px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .auth-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 4px 0;
+    font-size: 13px; color: var(--charcoal-light);
+  }
+  .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .auth-input-wrap { position: relative; }
+  .auth-input {
+    width: 100%; height: 54px;
+    border: 1.5px solid var(--border-mid);
+    border-radius: var(--radius-md);
+    padding: 0 48px 0 16px;
+    font-family: var(--font-body); font-size: 15px;
+    color: var(--charcoal);
+    background: var(--warm-white);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .auth-input:focus { border-color: var(--terracotta); }
+  .apple-btn { background: var(--charcoal); }
+  .google-btn { background: white; color: var(--charcoal); border: 1.5px solid var(--border-mid); }
+  .google-btn:active { background: var(--cream); }
+  .auth-footer { padding: 16px 24px 44px; text-align: center; font-size: 13px; color: var(--charcoal-light); }
+
+  /* ======================== SCREEN: PROFILE SETUP ======================== */
+  .setup-header { padding: 12px 20px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+  .setup-progress { flex: 1; height: 3px; background: var(--cream); border-radius: 2px; overflow: hidden; }
+  .setup-progress-fill { height: 100%; background: var(--terracotta); border-radius: 2px; transition: width 0.4s ease; }
+  .setup-body { flex: 1; padding: 8px 24px; overflow-y: auto; }
+  .setup-body::-webkit-scrollbar { display: none; }
+  .setup-footer { padding: 16px 24px 44px; }
+
+  .setup-title { font-family: var(--font-display); font-size: 26px; font-weight: 400; color: var(--charcoal); margin-bottom: 6px; letter-spacing: -0.3px; }
+  .setup-sub { font-size: 14px; color: var(--charcoal-light); line-height: 1.5; margin-bottom: 28px; }
+
+  .input-field {
+    width: 100%; height: 54px;
+    border: 1.5px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0 16px;
+    font-family: var(--font-body); font-size: 15px;
+    color: var(--charcoal); background: var(--warm-white);
+    outline: none; margin-bottom: 12px;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--terracotta); }
+  .input-label { font-size: 12px; font-weight: 500; color: var(--charcoal-light); margin-bottom: 6px; letter-spacing: 0.3px; text-transform: uppercase; }
+
+  /* PHOTO GRID */
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px; }
+  .photo-slot {
+    aspect-ratio: 3/4; border-radius: var(--radius-md);
+    background: var(--cream);
+    border: 1.5px dashed var(--border-mid);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: var(--charcoal-light);
+    cursor: pointer; transition: all 0.2s;
+    position: relative; overflow: hidden;
+  }
+  .photo-slot:active { transform: scale(0.96); }
+  .photo-slot.filled { border-style: solid; border-color: transparent; }
+  .photo-slot-img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; border-radius: calc(var(--radius-md) - 1px); }
+  .photo-fill-1 { background: linear-gradient(160deg, #C4614A 0%, #8B3A28 100%); }
+  .photo-fill-2 { background: linear-gradient(160deg, #7A9E7E 0%, #4A6E4F 100%); }
+  .photo-fill-3 { background: linear-gradient(160deg, #C9A84C 0%, #8B6E28 100%); }
+  .photo-label { position: absolute; bottom: 8px; left: 8px; right: 8px; font-family: var(--font-display); font-size: 13px; color: white; font-weight: 400; }
+
+  /* TAGS */
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .tag {
+    padding: 8px 14px;
+    border: 1.5px solid var(--border-mid);
+    border-radius: 100px;
+    font-size: 13px; font-weight: 500;
+    color: var(--charcoal-mid);
+    cursor: pointer; transition: all 0.18s;
+    -webkit-tap-highlight-color: transparent;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .tag:active { transform: scale(0.95); }
+  .tag.selected { background: var(--charcoal); color: white; border-color: var(--charcoal); }
+  .tag.selected-t { background: var(--terracotta-pale); color: var(--terracotta); border-color: var(--terracotta); }
+
+  /* ======================== SCREEN: DISCOVER ======================== */
+  #screen-discover { background: var(--warm-white); }
+  .discover-top {
+    padding: 8px 20px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .discover-logo { font-family: 'Poppins', sans-serif; font-size: 24px; font-weight: 400; color: var(--charcoal); letter-spacing: -0.5px; }
+  .discover-logo em { color: var(--terracotta); font-style: italic; }
+  .discover-icons { display: flex; gap: 10px; }
+  .icon-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%; background: var(--cream);
+    border: none; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .icon-btn:active { transform: scale(0.9); }
+
+  /* DECK TOGGLE */
+  .deck-toggle {
+    display: flex;
+    background: var(--cream);
+    border-radius: 100px;
+    padding: 3px;
+    margin: 10px 20px 8px;
+    flex-shrink: 0;
+  }
+  .deck-tab {
+    flex: 1; height: 34px;
+    border: none; background: none;
+    border-radius: 100px;
+    font-family: var(--font-body); font-size: 13px; font-weight: 500;
+    color: var(--charcoal-light);
+    cursor: pointer; transition: all 0.22s;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .deck-tab.active { background: white; color: var(--charcoal); box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+  /* CARD STACK */
+  .card-stack {
+    flex: 1;
+    position: relative;
+    margin: 0 20px;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+
+  .swipe-card {
+    position: absolute;
+    width: 100%;
+    aspect-ratio: 3/4.2;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    cursor: grab;
+    box-shadow: var(--shadow-card);
+    transition: transform 0.08s ease, box-shadow 0.2s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .swipe-card:active { cursor: grabbing; }
+  .swipe-card.card-back-1 { transform: scale(0.94) translateY(12px); z-index: 1; }
+  .swipe-card.card-back-2 { transform: scale(0.88) translateY(22px); z-index: 0; }
+  .swipe-card.card-front { z-index: 3; }
+  .swipe-card.animate-out-right { transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.4s; transform: translateX(150%) rotate(20deg) !important; opacity: 0; }
+  .swipe-card.animate-out-left { transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.4s; transform: translateX(-150%) rotate(-20deg) !important; opacity: 0; }
+
+  .card-photo {
+    position: absolute; inset: 0;
+    display: flex; align-items: flex-end;
+  }
+  .card-gradient { position: absolute; inset: 0; background: linear-gradient(to top, rgba(28,26,24,0.85) 0%, rgba(28,26,24,0.2) 40%, transparent 70%); }
+  .card-bg-1 { background: linear-gradient(160deg, #C4614A 0%, #5A2218 100%); }
+  .card-bg-2 { background: linear-gradient(160deg, #7A9E7E 0%, #2A4E2E 100%); }
+  .card-bg-3 { background: linear-gradient(160deg, #C9A84C 0%, #5A3E0C 100%); }
+  .card-bg-4 { background: linear-gradient(160deg, #8B6E8E 0%, #3A2040 100%); }
+  .card-bg-5 { background: linear-gradient(160deg, #4E8FAA 0%, #1A3A4E 100%); }
+  .card-bg-p1 { background: linear-gradient(135deg, #E8957E 0%, #C4614A 100%); }
+  .card-bg-p2 { background: linear-gradient(135deg, #A8C5A8 0%, #7A9E7E 100%); }
+  .card-bg-p3 { background: linear-gradient(135deg, #E8D5A8 0%, #C9A84C 100%); }
+
+  .card-avatar-area { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+  .card-avatar-letter { font-family: var(--font-display); font-size: 80px; color: rgba(255,255,255,0.25); font-weight: 300; }
+
+  .card-place-icon { position: absolute; top: 0; left: 0; right: 0; bottom: 60px; display: flex; align-items: center; justify-content: center; font-size: 72px; }
+
+  .card-info { position: relative; z-index: 2; padding: 16px 20px 20px; color: white; width: 100%; }
+  .card-name { font-family: var(--font-display); font-size: 26px; font-weight: 400; letter-spacing: -0.3px; }
+  .card-sub { font-size: 13px; opacity: 0.8; margin-top: 3px; display: flex; align-items: center; gap: 6px; }
+  .mutual-badge {
+    background: rgba(255,255,255,0.18);
+    border: 1px solid rgba(255,255,255,0.25);
+    border-radius: 100px;
+    padding: 4px 10px;
+    font-size: 11px; font-weight: 500;
+    display: flex; align-items: center; gap: 4px;
+    backdrop-filter: blur(8px);
+    margin-top: 8px; width: fit-content;
+  }
+
+  /* SWIPE INDICATORS */
+  .swipe-like-indicator {
+    position: absolute; top: 24px; left: 20px;
+    border: 3px solid #4CAF50; border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 18px; font-weight: 700; color: #4CAF50;
+    transform: rotate(-15deg);
+    opacity: 0; transition: opacity 0.15s;
+    z-index: 10;
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+  .swipe-nope-indicator {
+    position: absolute; top: 24px; right: 20px;
+    border: 3px solid #E53935; border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 18px; font-weight: 700; color: #E53935;
+    transform: rotate(15deg);
+    opacity: 0; transition: opacity 0.15s;
+    z-index: 10;
+    letter-spacing: 1px;
+    pointer-events: none;
+  }
+
+  /* ACTION BUTTONS */
+  .action-row {
+    display: flex; align-items: center; justify-content: center;
+    gap: 16px;
+    padding: 12px 0 8px;
+    flex-shrink: 0;
+  }
+  .action-btn {
+    border: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.18s;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  }
+  .action-btn:active { transform: scale(0.9); }
+  .action-btn.skip { width: 56px; height: 56px; background: white; font-size: 22px; }
+  .action-btn.super { width: 48px; height: 48px; background: white; font-size: 18px; }
+  .action-btn.like { width: 64px; height: 64px; background: var(--terracotta); font-size: 26px; }
+  .like-counter {
+    position: absolute; bottom: -6px; right: -6px;
+    background: var(--charcoal); color: white;
+    border-radius: 100px; padding: 2px 6px;
+    font-size: 9px; font-weight: 600;
+    border: 2px solid white;
+  }
+
+  /* ======================== SCREEN: PROFILE DETAIL ======================== */
+  #screen-profile-detail { background: var(--warm-white); }
+  .profile-photo-hero {
+    height: 420px; flex-shrink: 0; position: relative;
+    background: linear-gradient(160deg, #C4614A 0%, #5A2218 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .profile-hero-letter { font-family: var(--font-display); font-size: 120px; color: rgba(255,255,255,0.2); font-weight: 300; }
+  .profile-hero-gradient { position: absolute; inset: 0; background: linear-gradient(to top, rgba(28,26,24,0.7) 0%, transparent 50%); }
+  .profile-hero-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px 24px; color: white; }
+  .profile-hero-name { font-family: var(--font-display); font-size: 32px; font-weight: 400; }
+  .profile-hero-sub { font-size: 14px; opacity: 0.8; margin-top: 4px; }
+  .profile-close-btn { position: absolute; top: 56px; right: 16px; z-index: 20; }
+  .profile-body { padding: 20px 24px; display: flex; flex-direction: column; gap: 20px; }
+  .profile-bio { font-family: var(--font-display); font-size: 17px; font-weight: 300; color: var(--charcoal); line-height: 1.6; font-style: italic; }
+  .profile-section-title { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--charcoal-light); margin-bottom: 10px; }
+  .profile-action-bar { padding: 12px 24px 16px; display: flex; gap: 12px; flex-shrink: 0; border-top: 1px solid var(--border); }
+  .profile-action-bar .btn-secondary { flex: 1; }
+  .profile-action-bar .btn-primary { flex: 1; background: var(--terracotta); }
+
+  /* ======================== SCREEN: MATCH ======================== */
+  #screen-match {
+    background: var(--charcoal);
+    align-items: center;
+    justify-content: space-between;
+  }
+  .match-header { padding: 60px 24px 0; text-align: center; }
+  .match-title { font-family: var(--font-display); font-size: 42px; font-weight: 300; color: var(--cream); letter-spacing: -1px; }
+  .match-title em { color: var(--terracotta-light); font-style: italic; }
+  .match-subtitle { font-size: 14px; color: rgba(245,240,232,0.55); margin-top: 8px; }
+  .match-avatars { display: flex; align-items: center; justify-content: center; gap: 0; padding: 0 24px; }
+  .match-avatar {
+    width: 140px; height: 140px; border-radius: 50%;
+    border: 4px solid var(--charcoal);
+    overflow: hidden; display: flex; align-items: center; justify-content: center;
+  }
+  .match-avatar-1 { background: linear-gradient(135deg, #C4614A, #8B3A28); margin-right: -20px; z-index: 1; }
+  .match-avatar-2 { background: linear-gradient(135deg, #7A9E7E, #4A6E4F); margin-left: -20px; z-index: 0; }
+  .match-avatar-letter { font-family: var(--font-display); font-size: 52px; color: rgba(255,255,255,0.6); font-weight: 300; }
+  .match-heart { width: 40px; height: 40px; background: var(--terracotta); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; z-index: 2; position: absolute; margin-top: 50px; box-shadow: 0 0 0 4px var(--charcoal); }
+  .match-places { padding: 0 24px; width: 100%; }
+  .match-places-title { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: rgba(245,240,232,0.4); text-align: center; margin-bottom: 12px; }
+  .match-place-pill {
+    display: flex; align-items: center; gap: 10px;
+    background: rgba(245,240,232,0.07); border: 1px solid rgba(245,240,232,0.12);
+    border-radius: var(--radius-lg); padding: 12px 16px;
+    margin-bottom: 8px;
+    color: var(--cream); font-size: 14px;
+  }
+  .match-place-icon { font-size: 18px; }
+  .match-actions { padding: 0 24px 50px; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+  .match-actions .btn-primary { background: var(--terracotta); }
+  .match-actions .btn-secondary { border-color: rgba(245,240,232,0.2); color: var(--cream); }
+  .match-actions .btn-ghost { color: rgba(245,240,232,0.4); text-align: center; }
+
+  /* ======================== SCREEN: MATCHES LIST ======================== */
+  #screen-matches { background: var(--warm-white); }
+  .matches-header { padding: 12px 20px; flex-shrink: 0; }
+  .matches-list { flex: 1; overflow-y: auto; }
+  .matches-list::-webkit-scrollbar { display: none; }
+  .match-row {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 20px; cursor: pointer;
+    transition: background 0.15s; border-bottom: 1px solid var(--border);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .match-row:active { background: var(--cream); }
+  .match-row-avatar { width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .match-row-avatar-letter { font-family: var(--font-display); font-size: 22px; color: rgba(255,255,255,0.7); font-weight: 300; }
+  .match-row-info { flex: 1; min-width: 0; }
+  .match-row-name { font-size: 15px; font-weight: 500; color: var(--charcoal); }
+  .match-row-preview { font-size: 13px; color: var(--charcoal-light); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .match-row-meta { text-align: right; flex-shrink: 0; }
+  .match-row-time { font-size: 11px; color: var(--charcoal-light); }
+  .match-row-badge { width: 18px; height: 18px; background: var(--terracotta); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; color: white; font-weight: 600; margin-top: 4px; margin-left: auto; }
+  .mutual-chip { display: flex; align-items: center; gap: 4px; background: var(--terracotta-pale); border-radius: 100px; padding: 3px 8px; font-size: 10px; color: var(--terracotta); font-weight: 500; margin-top: 4px; width: fit-content; }
+
+  /* ======================== SCREEN: CHAT ======================== */
+  #screen-chat { background: var(--warm-white); }
+  .chat-header { padding: 8px 16px 12px; display: flex; align-items: center; gap: 12px; flex-shrink: 0; border-bottom: 1px solid var(--border); }
+  .chat-avatar { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .chat-header-info { flex: 1; }
+  .chat-header-name { font-size: 15px; font-weight: 500; color: var(--charcoal); }
+  .chat-header-sub { font-size: 12px; color: var(--charcoal-light); }
+  .chat-mutual-btn {
+    background: var(--terracotta-pale); border: none; border-radius: 100px;
+    padding: 7px 12px; display: flex; align-items: center; gap: 5px;
+    font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--terracotta);
+    cursor: pointer; -webkit-tap-highlight-color: transparent; transition: all 0.15s;
+  }
+  .chat-mutual-btn:active { transform: scale(0.95); }
+  .chat-messages { flex: 1; overflow-y: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .chat-messages::-webkit-scrollbar { display: none; }
+  .msg { max-width: 75%; }
+  .msg.received { align-self: flex-start; }
+  .msg.sent { align-self: flex-end; }
+  .msg-bubble {
+    padding: 10px 14px; border-radius: 18px;
+    font-size: 14px; line-height: 1.5;
+  }
+  .msg.received .msg-bubble { background: var(--cream); color: var(--charcoal); border-bottom-left-radius: 4px; }
+  .msg.sent .msg-bubble { background: var(--charcoal); color: white; border-bottom-right-radius: 4px; }
+  .msg-time { font-size: 10px; color: var(--charcoal-light); margin-top: 3px; padding: 0 4px; }
+  .msg.sent .msg-time { text-align: right; }
+  .chat-input-area { padding: 10px 16px 16px; display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  .chat-input {
+    flex: 1; height: 42px; border: 1.5px solid var(--border);
+    border-radius: 21px; padding: 0 16px;
+    font-family: var(--font-body); font-size: 14px; color: var(--charcoal);
+    background: var(--cream); outline: none;
+  }
+  .chat-send { width: 42px; height: 42px; border-radius: 50%; background: var(--terracotta); border: none; display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; flex-shrink: 0; -webkit-tap-highlight-color: transparent; transition: all 0.15s; }
+  .chat-send:active { transform: scale(0.9); }
+
+  /* ======================== SCREEN: MUTUAL PLACES ======================== */
+  #screen-mutual { background: var(--warm-white); }
+  .mutual-header { padding: 12px 20px 4px; flex-shrink: 0; }
+  .mutual-intro { padding: 0 20px 16px; font-size: 14px; color: var(--charcoal-light); line-height: 1.5; flex-shrink: 0; }
+  .mutual-list { flex: 1; overflow-y: auto; padding: 0 20px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .mutual-list::-webkit-scrollbar { display: none; }
+  .venue-card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg); overflow: hidden;
+    background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    cursor: pointer; -webkit-tap-highlight-color: transparent; transition: all 0.15s;
+  }
+  .venue-card:active { transform: scale(0.98); box-shadow: none; }
+  .venue-card-photo { height: 130px; position: relative; display: flex; align-items: center; justify-content: center; font-size: 52px; }
+  .venue-card-body { padding: 14px 16px; }
+  .venue-card-name { font-family: var(--font-display); font-size: 18px; font-weight: 400; color: var(--charcoal); }
+  .venue-card-meta { font-size: 12px; color: var(--charcoal-light); margin-top: 4px; display: flex; align-items: center; gap: 8px; }
+  .venue-card-cta { margin-top: 12px; }
+
+  /* ======================== SCREEN: PROPOSE DATE ======================== */
+  #screen-propose { background: var(--warm-white); }
+  .propose-body { flex: 1; overflow-y: auto; padding: 16px 24px 8px; }
+  .propose-body::-webkit-scrollbar { display: none; }
+  .propose-venue-banner { height: 100px; border-radius: var(--radius-lg); display: flex; align-items: center; gap: 14px; padding: 0 20px; margin-bottom: 24px; overflow: hidden; position: relative; }
+  .propose-venue-icon { font-size: 38px; position: relative; z-index: 1; }
+  .propose-venue-info { position: relative; z-index: 1; }
+  .propose-venue-name { font-family: var(--font-display); font-size: 18px; font-weight: 400; color: white; }
+  .propose-venue-sub { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+  .propose-section { margin-bottom: 20px; }
+  .propose-section-title { font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--charcoal-light); margin-bottom: 10px; }
+  .day-scroll { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+  .day-scroll::-webkit-scrollbar { display: none; }
+  .day-chip {
+    flex-shrink: 0; width: 52px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-md);
+    background: white; padding: 8px 4px;
+    text-align: center; cursor: pointer; transition: all 0.18s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .day-chip:active { transform: scale(0.95); }
+  .day-chip.selected { border-color: var(--terracotta); background: var(--terracotta-pale); }
+  .day-chip-day { font-size: 10px; color: var(--charcoal-light); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+  .day-chip.selected .day-chip-day { color: var(--terracotta); }
+  .day-chip-date { font-family: var(--font-display); font-size: 22px; font-weight: 400; color: var(--charcoal); margin-top: 2px; }
+  .day-chip.selected .day-chip-date { color: var(--terracotta); }
+  .time-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .time-chip {
+    padding: 9px 16px; border: 1.5px solid var(--border); border-radius: 100px;
+    font-size: 13px; font-weight: 500; color: var(--charcoal-mid);
+    cursor: pointer; transition: all 0.18s; background: white;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .time-chip:active { transform: scale(0.95); }
+  .time-chip.selected { border-color: var(--terracotta); background: var(--terracotta-pale); color: var(--terracotta); }
+  .note-input { width: 100%; border: 1.5px solid var(--border); border-radius: var(--radius-md); padding: 12px 16px; font-family: var(--font-body); font-size: 14px; color: var(--charcoal); background: var(--warm-white); outline: none; resize: none; height: 80px; transition: border-color 0.2s; }
+  .note-input:focus { border-color: var(--terracotta); }
+  .free-tier-notice { background: var(--gold-pale); border: 1px solid rgba(201,168,76,0.3); border-radius: var(--radius-md); padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; font-size: 12px; color: var(--charcoal-mid); line-height: 1.5; margin-bottom: 16px; }
+  .propose-footer { padding: 16px 24px 44px; flex-shrink: 0; }
+
+  /* ======================== SCREEN: PROPOSAL RECEIVED ======================== */
+  #screen-received { background: var(--warm-white); }
+  .received-hero { padding: 24px 24px 20px; flex-shrink: 0; }
+  .received-from { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .received-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .received-name { font-family: var(--font-display); font-size: 20px; font-weight: 400; color: var(--charcoal); }
+  .received-subtext { font-size: 13px; color: var(--charcoal-light); }
+  .proposal-card {
+    margin: 0 24px; background: var(--charcoal); border-radius: var(--radius-xl); padding: 24px;
+    flex-shrink: 0;
+  }
+  .proposal-venue { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid rgba(245,240,232,0.12); }
+  .proposal-venue-icon { font-size: 32px; }
+  .proposal-venue-name { font-family: var(--font-display); font-size: 20px; font-weight: 400; color: var(--cream); }
+  .proposal-venue-cat { font-size: 12px; color: rgba(245,240,232,0.5); margin-top: 2px; }
+  .proposal-details { display: flex; flex-direction: column; gap: 10px; }
+  .proposal-detail { display: flex; align-items: center; gap: 10px; }
+  .proposal-detail-icon { font-size: 16px; width: 28px; text-align: center; }
+  .proposal-detail-text { font-size: 14px; color: rgba(245,240,232,0.8); }
+  .proposal-note { margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(245,240,232,0.12); }
+  .proposal-note-label { font-size: 11px; color: rgba(245,240,232,0.4); font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; margin-bottom: 6px; }
+  .proposal-note-text { font-family: var(--font-display); font-size: 15px; color: var(--cream); font-style: italic; line-height: 1.5; font-weight: 300; }
+  .received-actions { padding: 20px 24px 44px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+  .received-actions .btn-primary { background: var(--sage); }
+  .received-actions .btn-primary:active { background: #5A8060; }
+
+  /* ======================== SCREEN: DATE CONFIRMED ======================== */
+  #screen-confirmed { background: var(--warm-white); justify-content: space-between; }
+  .confirmed-top { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 32px 0; text-align: center; gap: 24px; }
+  .confirmed-icon { width: 90px; height: 90px; background: var(--sage-pale); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 42px; }
+  .confirmed-title { font-family: var(--font-display); font-size: 36px; font-weight: 300; color: var(--charcoal); letter-spacing: -0.5px; line-height: 1.1; }
+  .confirmed-title em { color: var(--sage); font-style: italic; }
+  .confirmed-ticket {
+    width: 100%; background: var(--charcoal); border-radius: var(--radius-xl);
+    padding: 24px; display: flex; flex-direction: column; gap: 16px;
+    margin: 0 32px; width: calc(100% - 64px);
+  }
+  .ticket-row { display: flex; justify-content: space-between; align-items: center; }
+  .ticket-label { font-size: 11px; color: rgba(245,240,232,0.4); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+  .ticket-value { font-family: var(--font-display); font-size: 16px; color: var(--cream); font-weight: 400; text-align: right; }
+  .ticket-divider { height: 1px; background: rgba(245,240,232,0.1); }
+  .confirmed-actions { padding: 20px 24px 44px; display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; width: 100%; }
+  .confirmed-actions .btn-primary { background: var(--sage); }
+
+  /* ======================== SCREEN: DATES LIST ======================== */
+  #screen-dates { background: var(--warm-white); }
+  .dates-header { padding: 12px 20px; flex-shrink: 0; }
+  .dates-section { padding: 0 20px 12px; flex-shrink: 0; }
+  .dates-section-label { font-size: 11px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--charcoal-light); padding: 12px 0 8px; }
+  .date-item {
+    background: white; border: 1px solid var(--border);
+    border-radius: var(--radius-lg); padding: 16px;
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 10px; cursor: pointer; transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .date-item:active { transform: scale(0.98); }
+  .date-item-icon { width: 48px; height: 48px; border-radius: var(--radius-md); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+  .date-item-info { flex: 1; }
+  .date-item-venue { font-size: 15px; font-weight: 500; color: var(--charcoal); }
+  .date-item-with { font-size: 13px; color: var(--charcoal-light); margin-top: 2px; }
+  .date-item-time { font-size: 12px; color: var(--charcoal-light); margin-top: 4px; }
+  .date-status-badge { padding: 4px 10px; border-radius: 100px; font-size: 11px; font-weight: 500; flex-shrink: 0; }
+  .status-confirmed { background: var(--sage-pale); color: var(--sage); }
+  .status-pending { background: var(--gold-pale); color: var(--gold); }
+  .dates-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 1; gap: 12px; padding: 40px 32px; text-align: center; }
+  .dates-empty-icon { font-size: 52px; opacity: 0.3; }
+  .dates-empty-text { font-family: var(--font-display); font-size: 20px; color: var(--charcoal-light); font-weight: 300; }
+
+  /* ======================== SCREEN: PROFILE ======================== */
+  #screen-profile { background: var(--warm-white); }
+  .profile-mine-photo { height: 280px; flex-shrink: 0; position: relative; background: linear-gradient(160deg, #C9A84C 0%, #5A3E0C 100%); display: flex; align-items: center; justify-content: center; }
+  .profile-mine-letter { font-family: var(--font-display); font-size: 100px; color: rgba(255,255,255,0.2); font-weight: 300; }
+  .profile-mine-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(28,26,24,0.6) 0%, transparent 50%); }
+  .profile-mine-info { position: absolute; bottom: 0; left: 0; right: 0; padding: 20px; color: white; }
+  .profile-mine-name { font-family: var(--font-display); font-size: 28px; font-weight: 400; }
+  .profile-mine-sub { font-size: 13px; opacity: 0.7; margin-top: 4px; }
+  .profile-stats { display: flex; margin: 16px 20px; gap: 8px; }
+  .stat-card { flex: 1; background: var(--cream); border-radius: var(--radius-md); padding: 14px 10px; text-align: center; }
+  .stat-number { font-family: var(--font-display); font-size: 28px; font-weight: 300; color: var(--charcoal); }
+  .stat-label { font-size: 10px; color: var(--charcoal-light); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .profile-menu { flex: 1; overflow-y: auto; padding: 0 20px 20px; }
+  .profile-menu::-webkit-scrollbar { display: none; }
+  .menu-item { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); cursor: pointer; transition: all 0.15s; -webkit-tap-highlight-color: transparent; }
+  .menu-item:active { opacity: 0.6; }
+  .menu-item-icon { width: 38px; height: 38px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .menu-item-info { flex: 1; }
+  .menu-item-label { font-size: 15px; font-weight: 500; color: var(--charcoal); }
+  .menu-item-sub { font-size: 12px; color: var(--charcoal-light); margin-top: 1px; }
+  .menu-item-arrow { color: var(--charcoal-light); font-size: 14px; }
+  .premium-banner { background: var(--charcoal); border-radius: var(--radius-lg); padding: 18px 20px; margin: 16px 20px; display: flex; align-items: center; gap: 14px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: all 0.15s; }
+  .premium-banner:active { transform: scale(0.98); }
+  .premium-icon { font-size: 28px; }
+  .premium-text { flex: 1; }
+  .premium-title { font-family: var(--font-display); font-size: 17px; font-weight: 400; color: var(--cream); }
+  .premium-sub { font-size: 12px; color: rgba(245,240,232,0.5); margin-top: 2px; }
+  .premium-arrow { color: var(--terracotta-light); font-size: 18px; }
+
+  /* TOAST */
+  .toast {
+    position: absolute; bottom: 100px; left: 20px; right: 20px;
+    background: var(--charcoal); color: white;
+    border-radius: var(--radius-md); padding: 14px 18px;
+    font-size: 14px; text-align: center;
+    opacity: 0; transform: translateY(16px);
+    transition: all 0.3s; z-index: 1000; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* EXPLORE SCREEN */
+  #screen-explore { background: var(--warm-white); }
+  .explore-header { padding: 12px 20px 8px; flex-shrink: 0; }
+  .explore-search {
+    margin: 0 20px 12px; height: 44px;
+    background: var(--cream); border: 1px solid var(--border);
+    border-radius: 100px; display: flex; align-items: center;
+    padding: 0 16px; gap: 10px; flex-shrink: 0;
+    font-size: 14px; color: var(--charcoal-light);
+  }
+  .explore-categories { display: flex; gap: 8px; padding: 0 20px 12px; overflow-x: auto; flex-shrink: 0; }
+  .explore-categories::-webkit-scrollbar { display: none; }
+  .cat-chip { padding: 7px 14px; border: 1.5px solid var(--border); border-radius: 100px; font-size: 12px; font-weight: 500; color: var(--charcoal-mid); white-space: nowrap; cursor: pointer; transition: all 0.15s; background: white; -webkit-tap-highlight-color: transparent; }
+  .cat-chip:active { transform: scale(0.95); }
+  .cat-chip.active { background: var(--charcoal); color: white; border-color: var(--charcoal); }
+  .explore-grid { flex: 1; overflow-y: auto; padding: 0 20px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: start; }
+  .explore-grid::-webkit-scrollbar { display: none; }
+  .explore-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: all 0.15s; }
+  .explore-card:active { transform: scale(0.97); }
+  .explore-card-photo { height: 100px; display: flex; align-items: center; justify-content: center; font-size: 38px; }
+  .explore-card-info { padding: 10px 12px; }
+  .explore-card-name { font-size: 13px; font-weight: 500; color: var(--charcoal); }
+  .explore-card-meta { font-size: 11px; color: var(--charcoal-light); margin-top: 2px; }
+  .explore-save-btn { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; background: rgba(255,255,255,0.9); border-radius: 50%; border: none; font-size: 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  @keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+  @keyframes float { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+  .match-avatars { animation: none; }
+  .match-heart { animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1) 0.2s both; }
+  .confirmed-icon { animation: pop 0.4s cubic-bezier(0.34,1.56,0.64,1) 0.1s both; }
+</style>
+</head>
+<body>
+
+<div class="device" id="app">
+
+  <!-- ==================== SPLASH ==================== -->
+  <div class="screen active" id="screen-splash">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons">
+        <span class="wifi-icon">▲</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+    <div class="splash-top">
+      <div style="text-align:center;width:100%">
+        <div class="splash-logo" style="justify-content:center">Pla<span>na</span></div>
+        <div class="splash-tagline">Swipe people. Swipe places.<br>Meet in real life.</div>
+      </div>
+      <div class="splash-illustration">
+        <div class="splash-card-stack">
+          <div class="splash-card splash-card-1"><div class="splash-card-inner"><div class="splash-card-name">Suhana, 20</div><div class="splash-card-sub">🕯️ Candlelight Concerts</div></div></div>
+          <div class="splash-card splash-card-2"><div class="splash-card-inner"><div class="splash-card-name">Ashutosh, 20</div><div class="splash-card-sub">☕ Roastery Coffee House</div></div></div>
+          <div class="splash-card splash-card-3"><div class="splash-card-inner"><div class="splash-card-name">Diya, 30</div><div class="splash-card-sub">🎹 The Piano Man Jazz Club</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="splash-bottom">
+      <button class="btn-primary" onclick="goTo('screen-carousel')">Get Started</button>
+      <button class="btn-ghost" onclick="goTo('screen-auth')">Already have an account? Log in</button>
+    </div>
+  </div>
+
+  <!-- ==================== CAROUSEL ==================== -->
+  <div class="screen" id="screen-carousel">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="carousel-body" id="carousel-body">
+      <div class="carousel-visual" id="carousel-visual">🗺️</div>
+      <div class="carousel-text">
+        <h2 id="carousel-title">Not just faces,<br>find people who love<br>what you love</h2>
+        <p id="carousel-desc">Swipe on people AND places. Your shared interests become your first date.</p>
+      </div>
+      <div class="carousel-dots">
+        <div class="dot active" id="dot-0"></div>
+        <div class="dot" id="dot-1"></div>
+        <div class="dot" id="dot-2"></div>
+      </div>
+    </div>
+    <div class="carousel-footer">
+      <button class="btn-primary" id="carousel-next-btn" onclick="carouselNext()">Next</button>
+      <button class="btn-ghost" style="text-align:center;width:100%" onclick="goTo('screen-auth')">Skip</button>
+    </div>
+  </div>
+
+  <!-- ==================== AUTH ==================== -->
+  <div class="screen" id="screen-auth">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="auth-header">
+      <div class="display-title">Create your<br>account</div>
+    </div>
+    <div class="auth-body">
+      <button class="btn-primary apple-btn" onclick="goTo('screen-setup-name')">Continue with Apple</button>
+      <button class="btn-primary google-btn" style="color:var(--charcoal)" onclick="goTo('screen-setup-name')">Continue with Google</button>
+      <div class="auth-divider">or</div>
+      <div class="auth-input-wrap">
+        <input class="auth-input" type="tel" placeholder="Phone number">
+      </div>
+      <button class="btn-primary terracotta" onclick="goTo('screen-setup-name')">Send Code →</button>
+    </div>
+    <div class="auth-footer">Already have an account? <span style="color:var(--terracotta);font-weight:500;cursor:pointer" onclick="goTo('screen-discover')">Log in</span></div>
+  </div>
+
+  <!-- ==================== SETUP: NAME ==================== -->
+  <div class="screen" id="screen-setup-name">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="setup-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="setup-progress"><div class="setup-progress-fill" style="width:16%"></div></div>
+      <span style="font-size:12px;color:var(--charcoal-light)">1/6</span>
+    </div>
+    <div class="setup-body">
+      <div class="setup-title">What's your name?</div>
+      <div class="setup-sub">This is how you'll appear to other people on Plana.</div>
+      <div class="input-label">First Name</div>
+      <input class="input-field" type="text" placeholder="Your first name" id="setup-name-input">
+      <div class="input-label" style="margin-top:8px">Date of Birth</div>
+      <input class="input-field" type="text" placeholder="DD / MM / YYYY" id="setup-dob-input">
+    </div>
+    <div class="setup-footer">
+      <button class="btn-primary terracotta" onclick="saveNameAndContinue('screen-setup-photos')">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SETUP: PHOTOS ==================== -->
+  <div class="screen" id="screen-setup-photos">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="setup-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="setup-progress"><div class="setup-progress-fill" style="width:33%"></div></div>
+      <span style="font-size:12px;color:var(--charcoal-light)">2/6</span>
+    </div>
+    <div class="setup-body">
+      <div class="setup-title">Add your photos</div>
+      <div class="setup-sub">Add at least 2 photos. More photos = more matches!</div>
+      <div class="photo-grid">
+        <div class="photo-slot filled photo-fill-1" style="font-size:0"><div class="photo-label" id="photo-label-name">Your photo</div></div>
+        <div class="photo-slot filled photo-fill-3" style="font-size:0"><div class="photo-label">Your photo</div></div>
+        <div class="photo-slot" onclick="showToast('Photo added!')">+</div>
+        <div class="photo-slot" onclick="showToast('Photo added!')">+</div>
+        <div class="photo-slot" onclick="showToast('Photo added!')">+</div>
+        <div class="photo-slot" onclick="showToast('Photo added!')">+</div>
+      </div>
+      <div style="font-size:13px;color:var(--charcoal-light);text-align:center">2 of 6 photos added · min 2 required</div>
+    </div>
+    <div class="setup-footer">
+      <button class="btn-primary terracotta" onclick="goTo('screen-setup-bio')">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SETUP: BIO ==================== -->
+  <div class="screen" id="screen-setup-bio">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="setup-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="setup-progress"><div class="setup-progress-fill" style="width:50%"></div></div>
+      <span style="font-size:12px;color:var(--charcoal-light)">3/6</span>
+    </div>
+    <div class="setup-body">
+      <div class="setup-title">Tell your story</div>
+      <div class="setup-sub">Complete the prompt below. This is the first thing people read.</div>
+      <div style="background:var(--cream);border-radius:var(--radius-lg);padding:16px;margin-bottom:16px">
+        <div style="font-size:12px;font-weight:600;color:var(--charcoal-light);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px">The perfect date looks like...</div>
+        <textarea class="note-input" style="height:90px;background:transparent;border-color:var(--border-mid)" placeholder="e.g. A long walk followed by a good meal. Or a live gig nobody's heard of yet."></textarea>
+      </div>
+      <div class="input-label">Occupation</div>
+      <input class="input-field" type="text" placeholder="e.g. Founder, student...">
+    </div>
+    <div class="setup-footer">
+      <button class="btn-primary terracotta" onclick="goTo('screen-setup-prefs')">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SETUP: PREFERENCES ==================== -->
+  <div class="screen" id="screen-setup-prefs">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="setup-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="setup-progress"><div class="setup-progress-fill" style="width:66%"></div></div>
+      <span style="font-size:12px;color:var(--charcoal-light)">4/6</span>
+    </div>
+    <div class="setup-body">
+      <div class="setup-title">Your preferences</div>
+      <div class="setup-sub">Who are you looking to meet?</div>
+      <div class="input-label">I'm interested in</div>
+      <div class="tag-grid" style="margin-bottom:20px">
+        <div class="tag" onclick="selectPref(this,'women')">Women</div>
+        <div class="tag" onclick="selectPref(this,'men')">Men</div>
+        <div class="tag" onclick="selectPref(this,'everyone')">Everyone</div>
+      </div>
+      <div class="input-label">Age range</div>
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <input class="input-field" type="number" placeholder="Min age" style="text-align:center">
+        <input class="input-field" type="number" placeholder="Max age" style="text-align:center">
+      </div>
+      <div class="input-label">Distance</div>
+      <div class="tag-grid">
+        <div class="tag" onclick="toggleTag(this)">5 km</div>
+        <div class="tag" onclick="toggleTag(this)">10 km</div>
+        <div class="tag" onclick="toggleTag(this)">25 km</div>
+        <div class="tag" onclick="toggleTag(this)">50 km</div>
+      </div>
+    </div>
+    <div class="setup-footer">
+      <button class="btn-primary terracotta" onclick="goTo('screen-setup-activities')">Continue →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SETUP: ACTIVITIES ==================== -->
+  <div class="screen" id="screen-setup-activities">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="setup-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="setup-progress"><div class="setup-progress-fill" style="width:83%"></div></div>
+      <span style="font-size:12px;color:var(--charcoal-light)">5/6</span>
+    </div>
+    <div class="setup-body">
+      <div class="setup-title">What do you enjoy?</div>
+      <div class="setup-sub">This shapes your place recommendations. Pick at least 3.</div>
+      <div class="tag-grid">
+        <div class="tag" onclick="toggleTag(this)">☕ Cafes</div>
+        <div class="tag" onclick="toggleTag(this)">🎵 Live Music</div>
+        <div class="tag" onclick="toggleTag(this)">🎮 Gaming</div>
+        <div class="tag" onclick="toggleTag(this)">🥾 Hiking</div>
+        <div class="tag" onclick="toggleTag(this)">🍷 Bars</div>
+        <div class="tag" onclick="toggleTag(this)">🎨 Art</div>
+        <div class="tag" onclick="toggleTag(this)">🎬 Cinema</div>
+        <div class="tag" onclick="toggleTag(this)">🍜 Food Tours</div>
+        <div class="tag" onclick="toggleTag(this)">🎭 Theatre</div>
+        <div class="tag" onclick="toggleTag(this)">🎤 Comedy</div>
+        <div class="tag" onclick="toggleTag(this)">🌿 Parks</div>
+        <div class="tag" onclick="toggleTag(this)">🎸 Concerts</div>
+      </div>
+      <div style="font-size:13px;color:var(--charcoal-light);margin-top:8px" id="activity-counter">Selected: 0 / 3 min</div>
+    </div>
+    <div class="setup-footer">
+      <button class="btn-primary terracotta" onclick="finishSetup()">Finish Setup →</button>
+    </div>
+  </div>
+
+  <!-- ==================== DISCOVER ==================== -->
+  <div class="screen" id="screen-discover">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="discover-top">
+      <div class="discover-logo">Plana</div>
+      <div class="discover-icons">
+        <button class="icon-btn" onclick="showToast('Filters coming soon!')">⚙️</button>
+        <button class="icon-btn" onclick="goTo('screen-matches')" style="position:relative">🔔<span style="position:absolute;top:4px;right:4px;width:8px;height:8px;background:var(--terracotta);border-radius:50%;border:1.5px solid white"></span></button>
+      </div>
+    </div>
+    <div class="deck-toggle">
+      <button class="deck-tab active" id="tab-people" onclick="switchDeck('people')">👤  People</button>
+      <button class="deck-tab" id="tab-places" onclick="switchDeck('places')">📍  Places</button>
+    </div>
+    <!-- PEOPLE DECK -->
+    <div class="card-stack" id="deck-people">
+      <div class="swipe-card card-back-2">
+        <div class="card-photo card-bg-4">
+          <div class="card-avatar-area"><div class="card-avatar-letter">D</div></div>
+          <div class="card-gradient"></div>
+          <div class="card-info"><div class="card-name">Diya, 30</div><div class="card-sub">📍 1.8km · Founder</div><div class="mutual-badge">✦ 2 mutual places</div></div>
+        </div>
+      </div>
+      <div class="swipe-card card-back-1">
+        <div class="card-photo card-bg-2">
+          <div class="card-avatar-area"><div class="card-avatar-letter">S</div></div>
+          <div class="card-gradient"></div>
+          <div class="card-info"><div class="card-name">Saanvi, 24</div><div class="card-sub">📍 3.2km · Designer</div></div>
+        </div>
+      </div>
+      <div class="swipe-card card-front" id="main-card"
+        ontouchstart="dragStart(event)" ontouchmove="dragMove(event)" ontouchend="dragEnd(event)"
+        onmousedown="dragStart(event)" onclick="cardClick(event)">
+        <div class="swipe-like-indicator" id="like-indicator">LIKE</div>
+        <div class="swipe-nope-indicator" id="nope-indicator">NOPE</div>
+        <div class="card-photo card-bg-1">
+          <div class="card-avatar-area"><div class="card-avatar-letter">S</div></div>
+          <div class="card-gradient"></div>
+          <div class="card-info">
+            <div class="card-name">Suhana, 20</div>
+            <div class="card-sub">📍 0.9km · Student</div>
+            <div class="mutual-badge">✦ 3 mutual places</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- PLACES DECK (hidden) -->
+    <div class="card-stack" id="deck-places" style="display:none">
+      <div class="swipe-card card-back-2">
+        <div class="card-photo card-bg-p3">
+          <div class="card-place-icon">🥪</div>
+          <div class="card-gradient"></div>
+          <div class="card-info"><div class="card-name">Pete's Deli</div><div class="card-sub">🥪 Gourmet Sandwiches · 1.4km · ★ 4.6</div></div>
+        </div>
+      </div>
+      <div class="swipe-card card-back-1">
+        <div class="card-photo card-bg-p2">
+          <div class="card-place-icon">☕</div>
+          <div class="card-gradient"></div>
+          <div class="card-info"><div class="card-name">LoCol by Subko</div><div class="card-sub">☕ Specialty Coffee · 0.8km · ★ 4.7</div></div>
+        </div>
+      </div>
+      <div class="swipe-card card-front" id="place-card"
+        ontouchstart="dragStart(event)" ontouchmove="dragMove(event)" ontouchend="dragEnd(event)"
+        onmousedown="dragStart(event)">
+        <div class="swipe-like-indicator" id="place-like-indicator">SAVE</div>
+        <div class="swipe-nope-indicator" id="place-nope-indicator">SKIP</div>
+        <div class="card-photo card-bg-p1">
+          <div class="card-place-icon">☕</div>
+          <div class="card-gradient"></div>
+          <div class="card-info">
+            <div class="card-name">Roastery Coffee House</div>
+            <div class="card-sub">☕ Specialty Coffee · 0.4km · ★ 4.9</div>
+            <div class="mutual-badge" style="background:rgba(255,255,255,0.15)">∞ Unlimited saves</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="action-row">
+      <button class="action-btn skip" onclick="swipeLeft()">✕</button>
+      <button class="action-btn super" onclick="showToast('Super like sent! ⭐')">⭐</button>
+      <button class="action-btn like" onclick="swipeRight()" style="position:relative">
+        <span style="font-size:26px">♥</span>
+        <div class="like-counter" id="like-counter">7</div>
+      </button>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-tab active" onclick="switchMainTab('discover')"><div class="nav-icon">🧭</div><span class="nav-label">Discover</span></div>
+      <div class="nav-tab" onclick="switchMainTab('matches')"><div class="nav-icon">💬</div><span class="nav-label">Matches</span></div>
+      <div class="nav-tab" onclick="switchMainTab('dates')"><div class="nav-icon">📅</div><span class="nav-label">Dates</span></div>
+      <div class="nav-tab" onclick="switchMainTab('explore')"><div class="nav-icon">📍</div><span class="nav-label">Explore</span></div>
+      <div class="nav-tab" onclick="switchMainTab('profile')"><div class="nav-icon">👤</div><span class="nav-label">Profile</span></div>
+    </div>
+    <div class="toast" id="discover-toast"></div>
+  </div>
+
+  <!-- ==================== PROFILE DETAIL ==================== -->
+  <div class="screen" id="screen-profile-detail">
+    <div style="position:relative;flex-shrink:0">
+      <div class="profile-photo-hero">
+        <div class="profile-hero-letter">R</div>
+        <div class="profile-hero-gradient"></div>
+        <div class="profile-hero-info"><div class="profile-hero-name">Suhana, 20</div><div class="profile-hero-sub">📍 0.9km away · Student</div></div>
+      </div>
+      <div style="position:absolute;top:52px;right:16px;z-index:20"><button class="back-btn" onclick="goBack()" style="background:rgba(28,26,24,0.4);color:white;border:1px solid rgba(255,255,255,0.2)">✕</button></div>
+      <div style="position:absolute;top:52px;left:16px;z-index:20"><button class="back-btn" onclick="goBack()" style="background:rgba(28,26,24,0.4);color:white;border:1px solid rgba(255,255,255,0.2)">←</button></div>
+    </div>
+    <div class="profile-body" style="flex:1;overflow-y:auto">
+      <div class="profile-bio">"The perfect date? Negronis + an arcade nobody's heard of. Bonus points for a live gig after."</div>
+      <div>
+        <div class="profile-section-title">Activity Interests</div>
+        <div class="tag-grid"><div class="tag">☕ Cafes</div><div class="tag">🎮 Gaming</div><div class="tag">🎵 Live Music</div><div class="tag">🍷 Bars</div></div>
+      </div>
+      <div>
+        <div class="profile-section-title">✦ 3 mutual places</div>
+        <div class="tag-grid">
+          <div class="tag selected-t">🕯️ Candlelight Concerts</div>
+          <div class="tag selected-t">☕ Roastery Coffee House</div>
+          <div class="tag selected-t">🎹 The Piano Man Jazz Club</div>
+        </div>
+      </div>
+    </div>
+    <div class="profile-action-bar">
+      <button class="btn-secondary" onclick="goBack()">✕ Pass</button>
+      <button class="btn-primary" onclick="triggerMatch()">♥ Like</button>
+    </div>
+  </div>
+
+  <!-- ==================== MATCH ==================== -->
+  <div class="screen" id="screen-match">
+    <div style="height:44px"></div>
+    <div class="match-header">
+      <div class="match-title">It's a<br><em>Match!</em></div>
+      <div class="match-subtitle" id="match-subtitle">You and Suhana both saved these places 🎉</div>
+    </div>
+    <div class="match-avatars" style="position:relative">
+      <div class="match-avatar match-avatar-1" id="match-avatar-you"><div class="match-avatar-letter" id="match-initial-you">?</div></div>
+      <div class="match-heart">♥</div>
+      <div class="match-avatar match-avatar-2" id="match-avatar-them"><div class="match-avatar-letter" id="match-initial-them">?</div></div>
+    </div>
+    <div class="match-places">
+      <div class="match-places-title">Mutual places</div>
+      <div class="match-place-pill"><span class="match-place-icon">☕</span> Roastery Coffee House</div>
+      <div class="match-place-pill"><span class="match-place-icon">🕯️</span> Candlelight Concerts</div>
+      <div class="match-place-pill"><span class="match-place-icon">🎹</span> The Piano Man Jazz Club</div>
+    </div>
+    <div class="match-actions">
+      <button class="btn-primary" onclick="goTo('screen-mutual')">✦ View Mutual Places</button>
+      <button class="btn-secondary" onclick="goTo('screen-chat')">Send a Message</button>
+      <button class="btn-ghost" onclick="goTo('screen-discover')" style="text-align:center;width:100%">Keep Swiping</button>
+    </div>
+  </div>
+
+  <!-- ==================== MATCHES LIST ==================== -->
+  <div class="screen" id="screen-matches">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="matches-header">
+      <div class="screen-title">Matches</div>
+    </div>
+    <div class="matches-list" id="matches-list" style="flex:1;overflow-y:auto">
+      <!-- Rendered dynamically by renderMatchesList() -->
+    </div>
+    <div class="nav-bar">
+      <div class="nav-tab" onclick="switchMainTab('discover')"><div class="nav-icon">🧭</div><span class="nav-label">Discover</span></div>
+      <div class="nav-tab active" onclick="switchMainTab('matches')"><div class="nav-icon">💬</div><span class="nav-label">Matches</span></div>
+      <div class="nav-tab" onclick="switchMainTab('dates')"><div class="nav-icon">📅</div><span class="nav-label">Dates</span></div>
+      <div class="nav-tab" onclick="switchMainTab('explore')"><div class="nav-icon">📍</div><span class="nav-label">Explore</span></div>
+      <div class="nav-tab" onclick="switchMainTab('profile')"><div class="nav-icon">👤</div><span class="nav-label">Profile</span></div>
+    </div>
+  </div>
+
+  <!-- ==================== CHAT ==================== -->
+  <div class="screen" id="screen-chat">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="chat-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="chat-avatar" id="chat-avatar-main" style="background:linear-gradient(135deg,#C4614A,#8B3A28);display:flex;align-items:center;justify-content:center;font-size:18px;color:rgba(255,255,255,0.6)">R</div>
+      <div class="chat-header-info">
+        <div class="chat-header-name" id="chat-name-main">Suhana</div>
+        <div class="chat-header-sub">Active now · nearby</div>
+      </div>
+      <button class="chat-mutual-btn" onclick="goTo('screen-mutual')">✦ places</button>
+    </div>
+    <div class="chat-messages">
+      <div class="msg received"><div class="msg-bubble">Hey! I see we both saved Roastery Coffee House ☕ Obsessed with that place</div><div class="msg-time">2:34 PM</div></div>
+      <div class="msg sent"><div class="msg-bubble">Right?! It's the best kept secret in the city honestly</div><div class="msg-time">2:36 PM</div></div>
+      <div class="msg received"><div class="msg-bubble">We should go sometime! I haven't been in months</div><div class="msg-time">2:37 PM</div></div>
+      <div class="msg sent"><div class="msg-bubble">I'd be down! I also saved Candlelight Concerts, have you been?</div><div class="msg-time">2:39 PM</div></div>
+      <div class="msg received"><div class="msg-bubble">That's literally my favourite. The atmosphere is incredible 🕯️</div><div class="msg-time">2:40 PM</div></div>
+    </div>
+    <div style="padding:8px 16px;flex-shrink:0">
+      <button class="btn-primary terracotta" onclick="goTo('screen-mutual')" style="height:42px;font-size:13px;border-radius:var(--radius-md)">✦ View Mutual Places → Propose a Date</button>
+    </div>
+    <div class="chat-input-area">
+      <input class="chat-input" placeholder="Message Suhana...">
+      <button class="chat-send" onclick="showToast('Message sent!')">➤</button>
+    </div>
+  </div>
+
+  <!-- ==================== CHAT (POST CONFIRMATION) ==================== -->
+  <div class="screen" id="screen-chat-confirmed">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="chat-header">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="chat-avatar" id="cc-avatar" style="background:linear-gradient(135deg,#C4614A,#8B3A28);font-family:var(--font-display);font-size:18px;color:rgba(255,255,255,0.6);display:flex;align-items:center;justify-content:center">R</div>
+      <div class="chat-header-info">
+        <div class="chat-header-name" id="cc-name">Suhana</div>
+        <div class="chat-header-sub">Active now · nearby</div>
+      </div>
+      <button class="chat-mutual-btn" onclick="goTo('screen-mutual')">✦ places</button>
+    </div>
+    <div class="chat-messages" style="flex:1;overflow-y:auto;padding:16px 16px 8px;display:flex;flex-direction:column;gap:10px">
+      <div class="msg received"><div class="msg-bubble">Hey! I see we both saved Roastery Coffee House ☕ Obsessed with that place</div><div class="msg-time">2:34 PM</div></div>
+      <div class="msg sent"><div class="msg-bubble">Right?! It's the best kept secret in the city honestly</div><div class="msg-time">2:36 PM</div></div>
+      <div class="msg received"><div class="msg-bubble">We should go sometime! I haven't been in months</div><div class="msg-time">2:37 PM</div></div>
+      <div class="msg sent"><div class="msg-bubble">I'd be down! I also saved Candlelight Concerts, have you been?</div><div class="msg-time">2:39 PM</div></div>
+      <div class="msg received"><div class="msg-bubble">That's literally my favourite. The atmosphere is incredible 🕯️</div><div class="msg-time">2:40 PM</div></div>
+
+      <!-- DATE CONFIRMED CARD IN CHAT -->
+      <div style="align-self:center;width:100%;margin:8px 0">
+        <div style="background:var(--charcoal);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-size:16px">🎊</span>
+            <span style="font-size:12px;font-weight:600;color:rgba(245,240,232,0.5);text-transform:uppercase;letter-spacing:0.8px">Date Confirmed</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid rgba(245,240,232,0.1)">
+            <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#E8957E,#C4614A);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0" id="cc-venue-icon">🎮</div>
+            <div>
+              <div style="font-size:15px;font-weight:500;color:var(--cream)" id="cc-venue-name">Roastery Coffee House</div>
+              <div style="font-size:12px;color:rgba(245,240,232,0.5);margin-top:2px">confirmed date</div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <div>
+              <div style="font-size:10px;color:rgba(245,240,232,0.4);text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-bottom:3px">Date</div>
+              <div style="font-size:13px;font-weight:500;color:var(--cream)" id="cc-day">Wed, 19 Mar</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:10px;color:rgba(245,240,232,0.4);text-transform:uppercase;letter-spacing:0.8px;font-weight:600;margin-bottom:3px">Time</div>
+              <div style="font-size:13px;font-weight:500;color:var(--cream)" id="cc-time">7:00 PM</div>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="goTo('screen-confirmed')" style="height:38px;font-size:12px;background:var(--sage);border-radius:var(--radius-md)">View Confirmation →</button>
+        </div>
+        <div style="text-align:center;font-size:11px;color:var(--charcoal-light);margin-top:6px">Today at 3:15 PM</div>
+      </div>
+
+      <div class="msg received"><div class="msg-bubble" id="cc-reply">Can't wait! See you Wed 🎉</div><div class="msg-time">3:16 PM</div></div>
+    </div>
+    <div class="chat-input-area">
+      <input class="chat-input" id="cc-input" placeholder="Message Suhana...">
+      <button class="chat-send" onclick="showToast('Message sent!')">➤</button>
+    </div>
+  </div>
+
+  <!-- ==================== MUTUAL PLACES ==================== -->
+  <div class="screen" id="screen-mutual">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="top-nav">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="top-nav-title">Mutual Places</div>
+      <div style="width:36px"></div>
+    </div>
+    <div class="mutual-intro">You and Suhana both saved these 3 places. Pick one to propose your first date. ✦</div>
+    <div class="mutual-list">
+      <div class="venue-card" onclick="selectVenue('Roastery Coffee House', '☕', 'card-bg-p1')">
+        <div class="venue-card-photo card-bg-p1"><span>☕</span></div>
+        <div class="venue-card-body">
+          <div class="venue-card-name">Roastery Coffee House</div>
+          <div class="venue-card-meta"><span>☕ Specialty Coffee</span><span>·</span><span>★ 4.9</span><span>·</span><span>0.4km</span></div>
+          <div class="venue-card-cta"><button class="btn-primary terracotta" style="height:40px;font-size:13px" onclick="event.stopPropagation();selectVenue('Roastery Coffee House','☕','card-bg-p1')">Propose Date Here →</button></div>
+        </div>
+      </div>
+      <div class="venue-card" onclick="selectVenue('Candlelight Concerts', '🕯️', 'card-bg-p2')">
+        <div class="venue-card-photo card-bg-p2"><span>🕯️</span></div>
+        <div class="venue-card-body">
+          <div class="venue-card-name">Candlelight Concerts</div>
+          <div class="venue-card-meta"><span>🕯️ Live Music</span><span>·</span><span>★ 4.8</span><span>·</span><span>1.2km</span></div>
+          <div class="venue-card-cta"><button class="btn-primary terracotta" style="height:40px;font-size:13px" onclick="event.stopPropagation();selectVenue('Candlelight Concerts','🕯️','card-bg-p2')">Propose Date Here →</button></div>
+        </div>
+      </div>
+      <div class="venue-card" onclick="selectVenue('The Piano Man Jazz Club', '🎹', 'card-bg-p3')">
+        <div class="venue-card-photo card-bg-p3"><span>🎹</span></div>
+        <div class="venue-card-body">
+          <div class="venue-card-name">The Piano Man Jazz Club</div>
+          <div class="venue-card-meta"><span>🎹 Jazz Bar</span><span>·</span><span>★ 4.7</span><span>·</span><span>0.9km</span></div>
+          <div class="venue-card-cta"><button class="btn-primary terracotta" style="height:40px;font-size:13px" onclick="event.stopPropagation();selectVenue('The Piano Man Jazz Club','🎹','card-bg-p3')">Propose Date Here →</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PROPOSE DATE ==================== -->
+  <div class="screen" id="screen-propose">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="top-nav">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="top-nav-title">Propose a Date</div>
+      <div style="width:36px"></div>
+    </div>
+    <div class="propose-body">
+      <div class="propose-venue-banner card-bg-p1" id="propose-banner">
+        <div class="propose-venue-icon" id="propose-icon">🎮</div>
+        <div class="proposal-gradient" style="position:absolute;inset:0;background:rgba(0,0,0,0.3)"></div>
+        <div class="propose-venue-info" style="position:relative;z-index:1">
+          <div class="propose-venue-name" id="propose-venue-name">Roastery Coffee House</div>
+          <div class="propose-venue-sub">Arcade Bar · 0.4km · ★ 4.7</div>
+        </div>
+      </div>
+      <div class="propose-section">
+        <div class="propose-section-title">Pick a day</div>
+        <div class="day-scroll">
+          <div class="day-chip" onclick="selectDay(this)"><div class="day-chip-day">TUE</div><div class="day-chip-date">18</div></div>
+          <div class="day-chip selected" onclick="selectDay(this)"><div class="day-chip-day">WED</div><div class="day-chip-date">19</div></div>
+          <div class="day-chip" onclick="selectDay(this)"><div class="day-chip-day">THU</div><div class="day-chip-date">20</div></div>
+          <div class="day-chip" onclick="selectDay(this)"><div class="day-chip-day">FRI</div><div class="day-chip-date">21</div></div>
+          <div class="day-chip" onclick="selectDay(this)"><div class="day-chip-day">SAT</div><div class="day-chip-date">22</div></div>
+          <div class="day-chip" onclick="selectDay(this)"><div class="day-chip-day">SUN</div><div class="day-chip-date">23</div></div>
+        </div>
+      </div>
+      <div class="propose-section">
+        <div class="propose-section-title">Pick a time</div>
+        <div class="time-chips">
+          <div class="time-chip" onclick="selectTime(this)">3:00 PM</div>
+          <div class="time-chip" onclick="selectTime(this)">5:00 PM</div>
+          <div class="time-chip selected" onclick="selectTime(this)">7:00 PM</div>
+          <div class="time-chip" onclick="selectTime(this)">8:30 PM</div>
+        </div>
+      </div>
+      <div class="propose-section">
+        <div class="propose-section-title">Add a note (optional)</div>
+        <textarea class="note-input" placeholder="e.g. They have a band I think you'd love...">They have a live band on Thursdays. I think you'd love it! 🎵</textarea>
+      </div>
+      <div class="free-tier-notice">⚠️ <div><strong>Free tier:</strong> You can have 1 active proposal at a time. <span style="color:var(--terracotta);font-weight:500;cursor:pointer">Upgrade to Premium</span> for 3 simultaneous proposals.</div></div>
+    </div>
+    <div class="propose-footer">
+      <button class="btn-primary terracotta" onclick="recordProposal();renderDynamicScreens();goTo('screen-received')">Send Proposal →</button>
+    </div>
+  </div>
+
+  <!-- ==================== PROPOSAL RECEIVED ==================== -->
+  <div class="screen" id="screen-received">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="top-nav">
+      <button class="back-btn" onclick="goBack()">←</button>
+      <div class="top-nav-title">Date Proposal</div>
+      <div style="width:36px"></div>
+    </div>
+    <div class="received-hero">
+      <div class="received-from">
+        <div class="received-avatar" style="background:linear-gradient(135deg,#C4614A,#8B3A28)"><div style="font-size:20px;color:rgba(255,255,255,0.6)">N</div></div>
+        <div>
+          <div class="received-name" id="r-match-name">Naman asked you out!</div>
+          <div class="received-subtext">Sent just now · What do you think?</div>
+        </div>
+      </div>
+    </div>
+    <div class="proposal-card">
+      <div class="proposal-venue">
+        <div class="proposal-venue-icon" id="r-venue-icon">☕</div>
+        <div><div class="proposal-venue-name" id="r-venue-name">Roastery Coffee House</div><div class="proposal-venue-cat" id="r-venue-cat">Specialty Coffee · 0.4km away</div></div>
+      </div>
+      <div class="proposal-details">
+        <div class="proposal-detail"><div class="proposal-detail-icon">📅</div><div class="proposal-detail-text" id="r-day">Wednesday, March 19</div></div>
+        <div class="proposal-detail"><div class="proposal-detail-icon">🕕</div><div class="proposal-detail-text" id="r-time">7:00 PM</div></div>
+        <div class="proposal-detail"><div class="proposal-detail-icon">📍</div><div class="proposal-detail-text">nearby</div></div>
+      </div>
+      <div class="proposal-note">
+        <div class="proposal-note-label">Note</div>
+        <div class="proposal-note-text" id="r-note">"They have a live band on Thursdays. I think you'd love it! 🎵"</div>
+      </div>
+    </div>
+    <div class="received-actions">
+      <button class="btn-primary" onclick="confirmProposal();goTo('screen-confirmed')">✓ Confirm Date!</button>
+      <button class="btn-secondary" onclick="goTo('screen-propose')">✎ Suggest Changes</button>
+      <button class="btn-ghost" style="text-align:center;width:100%;color:#E53935" onclick="goBack()">✕ Decline</button>
+    </div>
+  </div>
+
+  <!-- ==================== DATE CONFIRMED ==================== -->
+  <div class="screen" id="screen-confirmed">
+    <div class="status-bar" style="background:var(--warm-white)">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="confirmed-top">
+      <div class="confirmed-icon">🎊</div>
+      <div class="confirmed-title">Date<br><em>Confirmed!</em></div>
+      <div class="confirmed-ticket">
+        <div class="ticket-row">
+          <div><div class="ticket-label">VENUE</div><div class="ticket-value" id="c-venue">Roastery Coffee House</div></div>
+        </div>
+        <div class="ticket-divider"></div>
+        <div class="ticket-row">
+          <div><div class="ticket-label">DATE</div><div class="ticket-value" id="c-day">Wed, 19 Mar</div></div>
+          <div><div class="ticket-label">TIME</div><div class="ticket-value" id="c-time">7:00 PM</div></div>
+        </div>
+        <div class="ticket-divider"></div>
+        <div class="ticket-row">
+          <div><div class="ticket-label">WITH</div><div class="ticket-value" id="c-with">Suhana ♥</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="confirmed-actions">
+      <button class="btn-primary" onclick="showToast('Opening calendar...')">📅 Add to Calendar</button>
+      <button class="btn-secondary" onclick="showToast('Opening Maps...')">📍 Get Directions</button>
+      <button class="btn-secondary" id="c-message-btn" onclick="goTo('screen-chat-confirmed')">💬 Message Suhana</button>
+      <button class="btn-ghost" style="text-align:center;width:100%" onclick="switchMainTab('dates')">← Back to Matches</button>
+    </div>
+  </div>
+
+  <!-- ==================== DATES LIST ==================== -->
+  <div class="screen" id="screen-dates">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="dates-header"><div class="screen-title">Dates</div></div>
+    <div style="flex:1;overflow-y:auto;padding-bottom:16px" id="dates-list-container">
+      <!-- Rendered dynamically by renderDatesList() -->
+    </div>
+    <div class="nav-bar">
+      <div class="nav-tab" onclick="switchMainTab('discover')"><div class="nav-icon">🧭</div><span class="nav-label">Discover</span></div>
+      <div class="nav-tab" onclick="switchMainTab('matches')"><div class="nav-icon">💬</div><span class="nav-label">Matches</span></div>
+      <div class="nav-tab active" onclick="switchMainTab('dates')"><div class="nav-icon">📅</div><span class="nav-label">Dates</span></div>
+      <div class="nav-tab" onclick="switchMainTab('explore')"><div class="nav-icon">📍</div><span class="nav-label">Explore</span></div>
+      <div class="nav-tab" onclick="switchMainTab('profile')"><div class="nav-icon">👤</div><span class="nav-label">Profile</span></div>
+    </div>
+  </div>
+
+  <!-- ==================== EXPLORE ==================== -->
+  <div class="screen" id="screen-explore">
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="notch"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons"><span class="wifi-icon">▲</span><div class="battery"><div class="battery-fill"></div></div></div>
+    </div>
+    <div class="explore-header"><div class="screen-title">Explore</div></div>
+    <div class="explore-search">🔍 Search places near you...</div>
+    <div class="explore-categories">
+      <div class="cat-chip active" onclick="toggleCat(this)">All</div>
+      <div class="cat-chip" onclick="toggleCat(this)">☕ Cafes</div>
+      <div class="cat-chip" onclick="toggleCat(this)">🎵 Music</div>
+      <div class="cat-chip" onclick="toggleCat(this)">🎮 Gaming</div>
+      <div class="cat-chip" onclick="toggleCat(this)">🍷 Bars</div>
+      <div class="cat-chip" onclick="toggleCat(this)">🌿 Parks</div>
+    </div>
+    <div class="explore-grid">
+      <div class="explore-card" onclick="showToast('Saved to places! ♥')">
+        <div class="explore-card-photo card-bg-p1" style="position:relative"><span>☕</span><button class="explore-save-btn" onclick="event.stopPropagation();showToast('Saved! ♥')">♥</button></div>
+        <div class="explore-card-info"><div class="explore-card-name">Roastery Coffee House</div><div class="explore-card-meta">★ 4.9 · 0.4km</div></div>
+      </div>
+      <div class="explore-card" onclick="showToast('Saved to places! ♥')">
+        <div class="explore-card-photo card-bg-p2" style="position:relative"><span>🕯️</span><button class="explore-save-btn" onclick="event.stopPropagation();showToast('Saved! ♥')">♥</button></div>
+        <div class="explore-card-info"><div class="explore-card-name">Candlelight Concerts</div><div class="explore-card-meta">★ 4.8 · 1.2km</div></div>
+      </div>
+      <div class="explore-card" onclick="showToast('Saved to places! ♥')">
+        <div class="explore-card-photo card-bg-p3" style="position:relative"><span>☕</span><button class="explore-save-btn" onclick="event.stopPropagation();showToast('Saved! ♥')">♥</button></div>
+        <div class="explore-card-info"><div class="explore-card-name">LoCol by Subko</div><div class="explore-card-meta">★ 4.7 · 0.8km</div></div>
+      </div>
+      <div class="explore-card" onclick="showToast('Saved to places! ♥')">
+        <div class="explore-card-photo" style="background:linear-gradient(135deg,#8B6E8E,#3A2040);position:relative"><span>🎹</span><button class="explore-save-btn" onclick="event.stopPropagation();showToast('Saved! ♥')">♥</button></div>
+        <div class="explore-card-info"><div class="explore-card-name">The Piano Man Jazz Club</div><div class="explore-card-meta">★ 4.8 · 1.6km</div></div>
+      </div>
+      <div class="explore-card" onclick="showToast('Saved to places! ♥')">
+        <div class="explore-card-photo" style="background:linear-gradient(135deg,#C9A84C,#8B6E28);position:relative"><span>🥪</span><button class="explore-save-btn" onclick="event.stopPropagation();showToast('Saved! ♥')">♥</button></div>
+        <div class="explore-card-info"><div class="explore-card-name">Pete's Deli</div><div class="explore-card-meta">★ 4.6 · 0.7km</div></div>
+      </div>
+      <div class="explore-card" onclick="showToast('Saved to places! ♥')">
+        <div class="explore-card-photo" style="background:linear-gradient(135deg,#4E8FAA,#1A3A4E);position:relative"><span>🥙</span><button class="explore-save-btn" onclick="event.stopPropagation();showToast('Saved! ♥')">♥</button></div>
+        <div class="explore-card-info"><div class="explore-card-name">Dumbo Deli</div><div class="explore-card-meta">★ 4.5 · 1.1km</div></div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-tab" onclick="switchMainTab('discover')"><div class="nav-icon">🧭</div><span class="nav-label">Discover</span></div>
+      <div class="nav-tab" onclick="switchMainTab('matches')"><div class="nav-icon">💬</div><span class="nav-label">Matches</span></div>
+      <div class="nav-tab" onclick="switchMainTab('dates')"><div class="nav-icon">📅</div><span class="nav-label">Dates</span></div>
+      <div class="nav-tab active" onclick="switchMainTab('explore')"><div class="nav-icon">📍</div><span class="nav-label">Explore</span></div>
+      <div class="nav-tab" onclick="switchMainTab('profile')"><div class="nav-icon">👤</div><span class="nav-label">Profile</span></div>
+    </div>
+  </div>
+
+  <!-- ==================== PROFILE (MINE) ==================== -->
+  <div class="screen" id="screen-profile">
+    <div class="status-bar" style="position:absolute;top:0;left:0;right:0;z-index:10;background:transparent">
+      <span style="color:white">9:41</span>
+      <div class="notch" style="background:transparent"><div class="notch-inner"><div class="notch-cam"></div></div></div>
+      <div class="status-icons" style="color:white"><span class="wifi-icon">▲</span><div class="battery" style="border-color:white"><div class="battery-fill" style="background:white"></div></div></div>
+    </div>
+    <div class="profile-mine-photo">
+      <div class="profile-mine-letter" id="profile-mine-letter">?</div>
+      <div class="profile-mine-overlay"></div>
+      <div class="profile-mine-info">
+        <div class="profile-mine-name" id="profile-mine-name">Your Name</div>
+        <div class="profile-mine-sub" id="profile-mine-sub">Complete your profile</div>
+      </div>
+    </div>
+    <div class="profile-stats">
+      <div class="stat-card"><div class="stat-number">3</div><div class="stat-label">Matches</div></div>
+      <div class="stat-card"><div class="stat-number">1</div><div class="stat-label">Date Set</div></div>
+      <div class="stat-card"><div class="stat-number">12</div><div class="stat-label">Places Saved</div></div>
+    </div>
+    <div class="premium-banner">
+      <div class="premium-icon">✨</div>
+      <div class="premium-text"><div class="premium-title">Upgrade to Plana+</div><div class="premium-sub">Unlimited likes · 3 active proposals</div></div>
+      <div class="premium-arrow">›</div>
+    </div>
+    <div class="profile-menu">
+      <div class="menu-item" onclick="showToast('Edit profile coming soon!')">
+        <div class="menu-item-icon" style="background:var(--terracotta-pale)">✏️</div>
+        <div class="menu-item-info"><div class="menu-item-label">Edit Profile</div><div class="menu-item-sub">Update photos, bio, interests</div></div>
+        <div class="menu-item-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('Preferences updated!')">
+        <div class="menu-item-icon" style="background:var(--cream)">⚙️</div>
+        <div class="menu-item-info"><div class="menu-item-label">Discovery Preferences</div><div class="menu-item-sub">Age, distance, gender</div></div>
+        <div class="menu-item-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('Notifications settings')">
+        <div class="menu-item-icon" style="background:var(--sage-pale)">🔔</div>
+        <div class="menu-item-info"><div class="menu-item-label">Notifications</div><div class="menu-item-sub">Matches, messages, proposals</div></div>
+        <div class="menu-item-arrow">›</div>
+      </div>
+      <div class="menu-item" onclick="showToast('Sharing your profile!')">
+        <div class="menu-item-icon" style="background:var(--gold-pale)">🔗</div>
+        <div class="menu-item-info"><div class="menu-item-label">Share Profile</div><div class="menu-item-sub">Let friends view your Plana profile</div></div>
+        <div class="menu-item-arrow">›</div>
+      </div>
+    </div>
+    <div class="nav-bar">
+      <div class="nav-tab" onclick="switchMainTab('discover')"><div class="nav-icon">🧭</div><span class="nav-label">Discover</span></div>
+      <div class="nav-tab" onclick="switchMainTab('matches')"><div class="nav-icon">💬</div><span class="nav-label">Matches</span></div>
+      <div class="nav-tab" onclick="switchMainTab('dates')"><div class="nav-icon">📅</div><span class="nav-label">Dates</span></div>
+      <div class="nav-tab" onclick="switchMainTab('explore')"><div class="nav-icon">📍</div><span class="nav-label">Explore</span></div>
+      <div class="nav-tab active" onclick="switchMainTab('profile')"><div class="nav-icon">👤</div><span class="nav-label">Profile</span></div>
+    </div>
+  </div>
+
+</div><!-- /device -->
+
+<script>
+// ============ NAVIGATION ============
+let screenStack = ['screen-splash'];
+let currentDeck = 'people';
+let likeCount = 7;
+let carouselSlide = 0;
+
+// ============ USER PROFILE STATE ============
+const userProfile = {
+  name: '',
+  initial: '?',
+  pref: 'everyone' // 'women', 'men', 'everyone'
+};
+
+// Profile pools by gender
+const profilePools = {
+  women: [
+    { name: 'Suhana, 20',     firstName: 'Suhana',     sub: '📍 0.9km · Student',           bg: 'card-bg-1', letter: 'S', gradient: 'linear-gradient(135deg,#C4614A,#8B3A28)', mutual: '✦ 3 mutual places', preview: 'Hey! I see we both saved Roastery Coffee House ☕', time: '2m',  unread: true },
+    { name: 'Saanvi, 24', firstName: 'Saanvi', sub: '📍 3.2km · Designer',           bg: 'card-bg-2', letter: 'S', gradient: 'linear-gradient(135deg,#7A9E7E,#4A6E4F)', mutual: '✦ 1 mutual place',  preview: 'Would love to check out LoCol by Subko sometime!', time: '1h',  unread: false },
+    { name: 'Diya, 30',      firstName: 'Diya',      sub: '📍 1.8km · Founder',            bg: 'card-bg-4', letter: 'D', gradient: 'linear-gradient(135deg,#C9A84C,#8B6E28)', mutual: '✦ 2 mutual places', preview: 'New match! Say hello 👋',                          time: '3h',  unread: false },
+    { name: 'Kashish, 30',   firstName: 'Kashish',   sub: '📍 2.1km · Marketing Lead',     bg: 'card-bg-5', letter: 'K', gradient: 'linear-gradient(135deg,#4E8FAA,#1A3A4E)', mutual: '✦ 1 mutual place',  preview: 'New match! Say hello 👋',                          time: '5h',  unread: false },
+  ],
+  men: [
+    { name: 'Ashutosh, 20',  firstName: 'Ashutosh',  sub: '📍 1.1km · Student',            bg: 'card-bg-3', letter: 'A', gradient: 'linear-gradient(135deg,#C9A84C,#5A3E0C)', mutual: '✦ 2 mutual places', preview: 'Hey! We both saved Candlelight Concerts 🕯️',        time: '5m',  unread: true },
+    { name: 'Pranav, 21',    firstName: 'Pranav',    sub: '📍 2.4km · Founder',            bg: 'card-bg-5', letter: 'P', gradient: 'linear-gradient(135deg,#4E8FAA,#1A3A4E)', mutual: '',                  preview: 'New match! Say hello 👋',                          time: '2h',  unread: false },
+    { name: 'Asheesh, 30',   firstName: 'Asheesh',   sub: '📍 0.7km · Financial Analyst',  bg: 'card-bg-2', letter: 'A', gradient: 'linear-gradient(135deg,#7A9E7E,#2A4E2E)', mutual: '✦ 1 mutual place',  preview: "Pete's Deli looks amazing, been there?",           time: '4h',  unread: false },
+    { name: 'Chirag, 25',    firstName: 'Chirag',    sub: '📍 3.0km · Athlete',            bg: 'card-bg-4', letter: 'C', gradient: 'linear-gradient(135deg,#8B6E8E,#3A2040)', mutual: '✦ 3 mutual places', preview: 'New match! Say hello 👋',                          time: '6h',  unread: false },
+  ]
+};
+
+function renderMatchesList() {
+  const pool = getProfilePool();
+  const list = document.getElementById('matches-list');
+  if (!list) return;
+  const matches = pool.slice(0, 3);
+  list.innerHTML = matches.map((p) => {
+    const mutualHTML = p.mutual ? `<div class="mutual-chip">${p.mutual}</div>` : '';
+    const badgeHTML = p.unread ? `<div class="match-row-badge">1</div>` : '';
+    return `<div class="match-row" onclick="setMatch('${p.firstName}','${p.letter}','${p.gradient}');goTo('screen-chat')">
+      <div class="match-row-avatar" style="background:${p.gradient}"><div class="match-row-avatar-letter">${p.letter}</div></div>
+      <div class="match-row-info">
+        <div class="match-row-name">${p.firstName}</div>
+        ${mutualHTML}
+        <div class="match-row-preview" style="margin-top:4px">${p.preview}</div>
+      </div>
+      <div class="match-row-meta"><div class="match-row-time">${p.time}</div>${badgeHTML}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectPref(el, pref) {
+  // Single-select for pref
+  el.closest('.tag-grid').querySelectorAll('.tag').forEach(t => t.classList.remove('selected-t'));
+  el.classList.add('selected-t');
+  userProfile.pref = pref;
+}
+
+function getProfilePool() {
+  if (userProfile.pref === 'women') return profilePools.women;
+  if (userProfile.pref === 'men') return profilePools.men;
+  // Everyone = mix both
+  const all = [...profilePools.women, ...profilePools.men];
+  return all.sort(() => 0.5 - Math.random());
+}
+
+function buildCardHTML(profile, classes, id) {
+  const mutualHTML = profile.mutual
+    ? `<div class="mutual-badge">${profile.mutual}</div>` : '';
+  return `<div class="swipe-card ${classes}" ${id ? `id="${id}"` : ''}
+    ${id === 'main-card' ? `ontouchstart="dragStart(event)" ontouchmove="dragMove(event)" ontouchend="dragEnd(event)" onmousedown="dragStart(event)" onclick="cardClick(event)"` : ''}>
+    ${id === 'main-card' ? `<div class="swipe-like-indicator" id="like-indicator">LIKE</div><div class="swipe-nope-indicator" id="nope-indicator">NOPE</div>` : ''}
+    <div class="card-photo ${profile.bg}">
+      <div class="card-avatar-area"><div class="card-avatar-letter">${profile.letter}</div></div>
+      <div class="card-gradient"></div>
+      <div class="card-info">
+        <div class="card-name">${profile.name}</div>
+        <div class="card-sub">${profile.sub}</div>
+        ${mutualHTML}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderDeck() {
+  const pool = getProfilePool();
+  const deck = document.getElementById('deck-people');
+  // Keep place deck as-is, only rebuild people deck
+  const placeCard = document.getElementById('deck-places');
+
+  // Shuffle and pick 3
+  const picks = pool.slice(0, 3);
+  deck.innerHTML =
+    buildCardHTML(picks[2] || picks[0], 'card-back-2', '') +
+    buildCardHTML(picks[1] || picks[0], 'card-back-1', '') +
+    buildCardHTML(picks[0], 'card-front', 'main-card');
+}
+
+function saveNameAndContinue(nextScreen) {
+  const nameInput = document.getElementById('setup-name-input');
+  const name = nameInput ? nameInput.value.trim() : '';
+  if (name) {
+    userProfile.name = name;
+    userProfile.initial = name.charAt(0).toUpperCase();
+    // Update photo label
+    const photoLabel = document.getElementById('photo-label-name');
+    if (photoLabel) photoLabel.textContent = name;
+    // Update profile screen
+    const mineName = document.getElementById('profile-mine-name');
+    const mineLetter = document.getElementById('profile-mine-letter');
+    const mineSub = document.getElementById('profile-mine-sub');
+    if (mineName) mineName.textContent = name;
+    if (mineLetter) mineLetter.textContent = userProfile.initial;
+    if (mineSub) mineSub.textContent = 'Setting up your profile';
+  }
+  goTo(nextScreen);
+}
+
+function finishSetup() {
+  peopleIndex = 0;
+  placeIndex = 0;
+  renderDeck();
+  renderMatchesList();
+  renderDatesList();
+  const mineName = document.getElementById('profile-mine-name');
+  const mineLetter = document.getElementById('profile-mine-letter');
+  if (mineName && userProfile.name) mineName.textContent = userProfile.name;
+  if (mineLetter && userProfile.initial) mineLetter.textContent = userProfile.initial;
+  goTo('screen-discover');
+}
+const activeDate = {
+  matchName: 'Suhana',
+  matchInitial: 'S',
+  matchGradient: 'linear-gradient(135deg,#C4614A,#8B3A28)',
+  venueName: 'Roastery Coffee House',
+  venueIcon: '☕',
+  venueCategory: 'Specialty Coffee · 0.4km away',
+  day: 'Wed, 19 Mar',
+  dayFull: 'Wednesday, March 19',
+  time: '7:00 PM',
+  note: 'They have a live band on Thursdays. I think you\'d love it! 🎵'
+};
+
+function setMatch(name, initial, gradient) {
+  activeDate.matchName = name;
+  activeDate.matchInitial = initial;
+  activeDate.matchGradient = gradient;
+  renderDynamicScreens();
+}
+
+function renderDynamicScreens() {
+  // Proposal received screen
+  const rName = document.getElementById('r-match-name');
+  const rVenueName = document.getElementById('r-venue-name');
+  const rVenueCat = document.getElementById('r-venue-cat');
+  const rVenueIcon = document.getElementById('r-venue-icon');
+  const rDay = document.getElementById('r-day');
+  const rTime = document.getElementById('r-time');
+  const rNote = document.getElementById('r-note');
+  const rMsgBtn = document.getElementById('r-message-btn');
+  if (rName) rName.textContent = activeDate.matchName + ' asked you out!';
+  if (rVenueName) rVenueName.textContent = activeDate.venueName;
+  if (rVenueCat) rVenueCat.textContent = activeDate.venueCategory;
+  if (rVenueIcon) rVenueIcon.textContent = activeDate.venueIcon;
+  if (rDay) rDay.textContent = activeDate.dayFull;
+  if (rTime) rTime.textContent = activeDate.time;
+  if (rNote) rNote.textContent = '"' + activeDate.note + '"';
+
+  // Confirmed ticket screen
+  const cVenue = document.getElementById('c-venue');
+  const cDay = document.getElementById('c-day');
+  const cTime = document.getElementById('c-time');
+  const cWith = document.getElementById('c-with');
+  const cMsgBtn = document.getElementById('c-message-btn');
+  if (cVenue) cVenue.textContent = activeDate.venueName;
+  if (cDay) cDay.textContent = activeDate.day;
+  if (cTime) cTime.textContent = activeDate.time;
+  if (cWith) cWith.textContent = activeDate.matchName + ' ♥';
+  if (cMsgBtn) cMsgBtn.textContent = '💬 Message ' + activeDate.matchName;
+
+  // Chat confirmed screen
+  const ccAvatar = document.getElementById('cc-avatar');
+  const ccName = document.getElementById('cc-name');
+  const ccVenueName = document.getElementById('cc-venue-name');
+  const ccVenueIcon = document.getElementById('cc-venue-icon');
+  const ccDay = document.getElementById('cc-day');
+  const ccTime = document.getElementById('cc-time');
+  const ccReply = document.getElementById('cc-reply');
+  const ccInput = document.getElementById('cc-input');
+  if (ccAvatar) { ccAvatar.style.background = activeDate.matchGradient; ccAvatar.textContent = activeDate.matchInitial; }
+  if (ccName) ccName.textContent = activeDate.matchName;
+  if (ccVenueName) ccVenueName.textContent = activeDate.venueName;
+  if (ccVenueIcon) ccVenueIcon.textContent = activeDate.venueIcon;
+  if (ccDay) ccDay.textContent = activeDate.day;
+  if (ccTime) ccTime.textContent = activeDate.time;
+  if (ccReply) ccReply.textContent = 'Can\'t wait! See you ' + activeDate.day.split(',')[0] + ' 🎉';
+  if (ccInput) ccInput.placeholder = 'Message ' + activeDate.matchName + '...';
+
+  // Regular chat header
+  const chatAvatar = document.getElementById('chat-avatar-main');
+  const chatName = document.getElementById('chat-name-main');
+  const chatInput = document.getElementById('chat-input-main');
+  if (chatAvatar) { chatAvatar.style.background = activeDate.matchGradient; chatAvatar.textContent = activeDate.matchInitial; }
+  if (chatName) chatName.textContent = activeDate.matchName;
+  if (chatInput) chatInput.placeholder = 'Message ' + activeDate.matchName + '...';
+}
+
+const carouselData = [
+  { icon: '🗺️', title: 'Not just faces,\nfind people who love\nwhat you love', desc: 'Swipe on people AND places. Your shared interests become your first date.' },
+  { icon: '✦', title: 'See who loves the\nsame places as you', desc: 'When you match, see exactly which cafes, arcades and concerts you both saved.' },
+  { icon: '📅', title: 'One tap to\npropose a real date', desc: 'Skip endless chat. Propose a date at a place you both love, instantly.' }
+];
+
+function goTo(screenId) {
+  const currentId = screenStack[screenStack.length - 1];
+  const current = document.getElementById(currentId);
+  const next = document.getElementById(screenId);
+  if (!next || currentId === screenId) return;
+
+  // Reset any leftover inline styles on all screens except current
+  document.querySelectorAll('.screen').forEach(s => {
+    if (s.id !== currentId && s.id !== screenId) {
+      s.classList.remove('active', 'slide-out-left');
+      s.style.transform = '';
+      s.style.opacity = '';
+      s.style.transition = '';
+    }
+  });
+
+  // Slide current out to the left
+  current.style.transition = 'transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.28s ease';
+  current.style.transform = 'translateX(-30%)';
+  current.style.opacity = '0';
+
+  // Position next off-screen right, no transition yet
+  next.style.transition = 'none';
+  next.style.transform = 'translateX(100%)';
+  next.style.opacity = '0';
+  next.classList.add('active');
+
+  // Trigger slide-in on next frame
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      next.style.transition = 'transform 0.32s cubic-bezier(0.4,0,0.2,1), opacity 0.28s ease';
+      next.style.transform = 'translateX(0)';
+      next.style.opacity = '1';
+    });
+  });
+
+  setTimeout(() => {
+    current.classList.remove('active', 'slide-out-left');
+    current.style.transition = '';
+    current.style.transform = '';
+    current.style.opacity = '';
+    next.style.transition = '';
+  }, 380);
+
+  screenStack.push(screenId);
+}
+
+function goBack() {
+  if (screenStack.length < 2) return;
+  const currentId = screenStack.pop();
+  const prevId = screenStack[screenStack.length - 1];
+  const current = document.getElementById(currentId);
+  const prev = document.getElementById(prevId);
+
+  // Slide current out to the right
+  current.style.transition = 'transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.25s';
+  current.style.transform = 'translateX(100%)';
+  current.style.opacity = '0';
+
+  // Reset prev, position it slightly left, then slide in
+  prev.style.transition = 'none';
+  prev.style.transform = 'translateX(-30%)';
+  prev.style.opacity = '0';
+  prev.classList.add('active');
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      prev.style.transition = 'transform 0.3s cubic-bezier(0.4,0,0.2,1), opacity 0.25s';
+      prev.style.transform = 'translateX(0)';
+      prev.style.opacity = '1';
+    });
+  });
+
+  setTimeout(() => {
+    current.classList.remove('active');
+    current.style.transition = '';
+    current.style.transform = '';
+    current.style.opacity = '';
+    prev.style.transition = '';
+  }, 340);
+}
+
+function switchMainTab(tab) {
+  const tabScreens = {
+    discover: 'screen-discover',
+    matches: 'screen-matches',
+    dates: 'screen-dates',
+    explore: 'screen-explore',
+    profile: 'screen-profile'
+  };
+  const targetId = tabScreens[tab];
+  document.querySelectorAll('.screen').forEach(s => {
+    if (s.classList.contains('active') && s.id !== targetId) {
+      s.classList.remove('active');
+      s.style.transform = '';
+      s.style.opacity = '';
+    }
+  });
+  screenStack = [targetId];
+  const target = document.getElementById(targetId);
+  target.classList.add('active');
+  target.style.transform = 'translateX(0)';
+  target.style.opacity = '1';
+  if (tab === 'matches') renderMatchesList();
+  if (tab === 'dates') renderDatesList();
+}
+
+// ============ CAROUSEL ============
+function carouselNext() {
+  carouselSlide++;
+  if (carouselSlide >= carouselData.length) { goTo('screen-auth'); carouselSlide = 0; return; }
+  const d = carouselData[carouselSlide];
+  document.getElementById('carousel-visual').textContent = d.icon;
+  document.getElementById('carousel-title').textContent = d.title;
+  document.getElementById('carousel-desc').textContent = d.desc;
+  document.querySelectorAll('.dot').forEach((dot, i) => {
+    dot.classList.toggle('active', i === carouselSlide);
+  });
+  if (carouselSlide === carouselData.length - 1) {
+    document.getElementById('carousel-next-btn').textContent = 'Get Started →';
+  }
+}
+
+// ============ TAGS ============
+function toggleTag(el) {
+  el.classList.toggle('selected-t');
+  // Update activity counter if on activities screen
+  const counter = document.getElementById('activity-counter');
+  if (counter) {
+    const selected = document.querySelectorAll('#screen-setup-activities .tag.selected-t').length;
+    counter.textContent = `Selected: ${selected} / 3 min${selected >= 3 ? ' ✓' : ''}`;
+    counter.style.color = selected >= 3 ? 'var(--sage)' : 'var(--charcoal-light)';
+  }
+}
+
+// ============ DECK TOGGLE ============
+function switchDeck(deck) {
+  currentDeck = deck;
+  document.getElementById('deck-people').style.display = deck === 'people' ? 'flex' : 'none';
+  document.getElementById('deck-places').style.display = deck === 'places' ? 'flex' : 'none';
+  document.getElementById('tab-people').classList.toggle('active', deck === 'people');
+  document.getElementById('tab-places').classList.toggle('active', deck === 'places');
+}
+
+// ============ SWIPE ============
+let dragStartX = 0, dragStartY = 0, isDragging = false, currentX = 0;
+let touchId = null;
+
+function getEventPos(e) {
+  if (e.touches) { return { x: e.touches[0].clientX, y: e.touches[0].clientY }; }
+  return { x: e.clientX, y: e.clientY };
+}
+
+function dragStart(e) {
+  const pos = getEventPos(e);
+  dragStartX = pos.x; dragStartY = pos.y; isDragging = true; currentX = 0;
+  if (e.touches) touchId = e.touches[0].identifier;
+  const card = currentDeck === 'people' ? document.getElementById('main-card') : document.getElementById('place-card');
+  card.style.transition = 'none';
+  document.addEventListener('mousemove', dragMove);
+  document.addEventListener('mouseup', dragEnd);
+}
+
+function dragMove(e) {
+  if (!isDragging) return;
+  if (e.cancelable) e.preventDefault();
+  const pos = getEventPos(e);
+  currentX = pos.x - dragStartX;
+  const currentY = pos.y - dragStartY;
+  const rotation = currentX * 0.08;
+  const card = currentDeck === 'people' ? document.getElementById('main-card') : document.getElementById('place-card');
+  card.style.transform = `translateX(${currentX}px) translateY(${currentY * 0.3}px) rotate(${rotation}deg)`;
+  const likeInd = currentDeck === 'people' ? document.getElementById('like-indicator') : document.getElementById('place-like-indicator');
+  const nopeInd = currentDeck === 'people' ? document.getElementById('nope-indicator') : document.getElementById('place-nope-indicator');
+  const threshold = 60;
+  if (currentX > threshold) { likeInd.style.opacity = Math.min((currentX - threshold) / 60, 1); nopeInd.style.opacity = 0; }
+  else if (currentX < -threshold) { nopeInd.style.opacity = Math.min((-currentX - threshold) / 60, 1); likeInd.style.opacity = 0; }
+  else { likeInd.style.opacity = 0; nopeInd.style.opacity = 0; }
+}
+
+function dragEnd(e) {
+  if (!isDragging) return;
+  isDragging = false;
+  document.removeEventListener('mousemove', dragMove);
+  document.removeEventListener('mouseup', dragEnd);
+  const likeInd = currentDeck === 'people' ? document.getElementById('like-indicator') : document.getElementById('place-like-indicator');
+  const nopeInd = currentDeck === 'people' ? document.getElementById('nope-indicator') : document.getElementById('place-nope-indicator');
+  likeInd.style.opacity = 0; nopeInd.style.opacity = 0;
+  if (currentX > 100) { swipeRight(); }
+  else if (currentX < -100) { swipeLeft(); }
+  else {
+    const card = currentDeck === 'people' ? document.getElementById('main-card') : document.getElementById('place-card');
+    card.style.transition = 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1)';
+    card.style.transform = '';
+  }
+}
+
+function cardClick(e) {
+  if (Math.abs(currentX) < 5) { goTo('screen-profile-detail'); }
+}
+
+// ============ DECK INDEX STATE ============
+let peopleIndex = 0;
+let placeIndex = 0;
+
+const placeDeck = [
+  { name: 'Roastery Coffee House', sub: '☕ Specialty Coffee · 0.4km · ★ 4.9', icon: '☕', bg: 'card-bg-p1' },
+  { name: 'Candlelight Concerts',  sub: '🕯️ Live Music · 1.2km · ★ 4.8',       icon: '🕯️', bg: 'card-bg-p2' },
+  { name: 'The Piano Man Jazz Club',sub: '🎹 Jazz Bar · 0.9km · ★ 4.7',         icon: '🎹', bg: 'card-bg-p3' },
+  { name: 'LoCol by Subko',         sub: '☕ Specialty Coffee · 0.8km · ★ 4.7', icon: '☕', bg: 'card-bg-p1' },
+  { name: "Pete's Deli",            sub: '🥪 Gourmet Sandwiches · 0.7km · ★ 4.6',icon:'🥪', bg: 'card-bg-p3' },
+  { name: 'Dumbo Deli',             sub: '🥙 Deli · 1.1km · ★ 4.5',             icon: '🥙', bg: 'card-bg-p2' },
+];
+
+function buildPlaceCardHTML(place, classes, id) {
+  const indicators = id === 'place-card'
+    ? `<div class="swipe-like-indicator" id="place-like-indicator">SAVE</div>
+       <div class="swipe-nope-indicator" id="place-nope-indicator">SKIP</div>`
+    : '';
+  const events = id === 'place-card'
+    ? `ontouchstart="dragStart(event)" ontouchmove="dragMove(event)" ontouchend="dragEnd(event)" onmousedown="dragStart(event)"`
+    : '';
+  return `<div class="swipe-card ${classes}" ${id ? `id="${id}"` : ''} ${events}>
+    ${indicators}
+    <div class="card-photo ${place.bg}">
+      <div class="card-place-icon">${place.icon}</div>
+      <div class="card-gradient"></div>
+      <div class="card-info">
+        <div class="card-name">${place.name}</div>
+        <div class="card-sub">${place.sub}</div>
+        ${id === 'place-card' ? `<div class="mutual-badge" style="background:rgba(255,255,255,0.15)">∞ Unlimited saves</div>` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function advancePeopleDeck() {
+  const pool = getProfilePool();
+  peopleIndex = (peopleIndex + 1) % pool.length;
+  const deck = document.getElementById('deck-people');
+  const i = peopleIndex;
+  const p0 = pool[i % pool.length];
+  const p1 = pool[(i + 1) % pool.length];
+  const p2 = pool[(i + 2) % pool.length];
+  deck.innerHTML =
+    buildCardHTML(p2, 'card-back-2', '') +
+    buildCardHTML(p1, 'card-back-1', '') +
+    buildCardHTML(p0, 'card-front', 'main-card');
+}
+
+function advancePlaceDeck() {
+  placeIndex = (placeIndex + 1) % placeDeck.length;
+  const deck = document.getElementById('deck-places');
+  const i = placeIndex;
+  const p0 = placeDeck[i % placeDeck.length];
+  const p1 = placeDeck[(i + 1) % placeDeck.length];
+  const p2 = placeDeck[(i + 2) % placeDeck.length];
+  deck.innerHTML =
+    buildPlaceCardHTML(p2, 'card-back-2', '') +
+    buildPlaceCardHTML(p1, 'card-back-1', '') +
+    buildPlaceCardHTML(p0, 'card-front', 'place-card');
+}
+
+function swipeRight() {
+  if (currentDeck === 'places') {
+    const card = document.getElementById('place-card');
+    card.classList.add('animate-out-right');
+    setTimeout(() => { advancePlaceDeck(); showToast('Place saved! ♥'); }, 380);
+    return;
+  }
+  const card = document.getElementById('main-card');
+  card.classList.add('animate-out-right');
+  likeCount = Math.max(0, likeCount - 1);
+  document.getElementById('like-counter').textContent = likeCount;
+  setTimeout(() => { triggerMatch(); }, 420);
+}
+
+function swipeLeft() {
+  if (currentDeck === 'places') {
+    const card = document.getElementById('place-card');
+    card.classList.add('animate-out-left');
+    setTimeout(() => { advancePlaceDeck(); }, 380);
+    return;
+  }
+  const card = document.getElementById('main-card');
+  card.classList.add('animate-out-left');
+  setTimeout(() => { advancePeopleDeck(); showToast('Passed'); }, 380);
+}
+
+function resetCard() {
+  const card = currentDeck === 'people' ? document.getElementById('main-card') : document.getElementById('place-card');
+  if (card) { card.style.transition = 'transform 0.3s cubic-bezier(0.34,1.56,0.64,1)'; card.style.transform = ''; }
+}
+
+function triggerMatch() {
+  const pool = getProfilePool();
+  const matched = pool[peopleIndex % pool.length];
+  setMatch(matched.firstName, matched.letter, matched.gradient);
+
+  // Update match screen dynamically
+  const subtitle = document.getElementById('match-subtitle');
+  const initialYou = document.getElementById('match-initial-you');
+  const initialThem = document.getElementById('match-initial-them');
+  const avatarThem = document.getElementById('match-avatar-them');
+  if (subtitle) subtitle.textContent = `You and ${matched.firstName} both saved these places 🎉`;
+  if (initialYou) initialYou.textContent = userProfile.initial || '?';
+  if (initialThem) initialThem.textContent = matched.letter;
+  if (avatarThem) avatarThem.style.background = matched.gradient;
+
+  setTimeout(() => { advancePeopleDeck(); }, 50);
+  goTo('screen-match');
+}
+
+// ============ DATES LIST ============
+const sentProposals = []; // populated when user sends a proposal
+
+function recordProposal() {
+  // Remove any existing pending proposal for the same match (one at a time)
+  const idx = sentProposals.findIndex(p => p.matchName === activeDate.matchName && p.status === 'pending');
+  if (idx > -1) sentProposals.splice(idx, 1);
+  sentProposals.push({
+    matchName: activeDate.matchName,
+    venueName: activeDate.venueName,
+    venueIcon: activeDate.venueIcon,
+    day: activeDate.day,
+    time: activeDate.time,
+    status: 'pending'
+  });
+}
+
+function confirmProposal() {
+  const idx = sentProposals.findIndex(p => p.matchName === activeDate.matchName && p.status === 'pending');
+  if (idx > -1) sentProposals[idx].status = 'confirmed';
+  else sentProposals.push({
+    matchName: activeDate.matchName,
+    venueName: activeDate.venueName,
+    venueIcon: activeDate.venueIcon,
+    day: activeDate.day,
+    time: activeDate.time,
+    status: 'confirmed'
+  });
+}
+
+function renderDatesList() {
+  const container = document.getElementById('dates-list-container');
+  if (!container) return;
+
+  if (sentProposals.length === 0) {
+    container.innerHTML = `
+      <div class="dates-empty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:12px;padding:60px 32px;text-align:center">
+        <div style="font-size:52px;opacity:0.25">📅</div>
+        <div style="font-family:'Poppins',sans-serif;font-size:18px;font-weight:500;color:var(--charcoal)">No dates yet</div>
+        <div style="font-size:14px;color:var(--charcoal-light);line-height:1.6">Match with someone, find a mutual place<br>and propose a date to see it here.</div>
+      </div>`;
+    return;
+  }
+
+  const confirmed = sentProposals.filter(p => p.status === 'confirmed');
+  const pending = sentProposals.filter(p => p.status === 'pending');
+
+  let html = '';
+  if (confirmed.length) {
+    html += `<div class="dates-section"><div class="dates-section-label">Confirmed</div>`;
+    confirmed.forEach(p => {
+      html += `<div class="date-item" onclick="goTo('screen-confirmed')">
+        <div class="date-item-icon card-bg-p1">${p.venueIcon}</div>
+        <div class="date-item-info">
+          <div class="date-item-venue">${p.venueName}</div>
+          <div class="date-item-with">with ${p.matchName}</div>
+          <div class="date-item-time">${p.day} · ${p.time}</div>
+        </div>
+        <div class="date-status-badge status-confirmed">Confirmed</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  if (pending.length) {
+    html += `<div class="dates-section"><div class="dates-section-label">Pending</div>`;
+    pending.forEach(p => {
+      html += `<div class="date-item">
+        <div class="date-item-icon card-bg-p2">${p.venueIcon}</div>
+        <div class="date-item-info">
+          <div class="date-item-venue">${p.venueName}</div>
+          <div class="date-item-with">with ${p.matchName} · Waiting for reply</div>
+          <div class="date-item-time">${p.day} · ${p.time}</div>
+        </div>
+        <div class="date-status-badge status-pending">Pending</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+  container.innerHTML = html;
+}
+
+// ============ VENUE SELECTION ============
+function selectVenue(name, icon, bgClass) {
+  activeDate.venueName = name;
+  activeDate.venueIcon = icon;
+  const catMap = {
+    'Roastery Coffee House': 'Specialty Coffee · 0.4km away',
+    'Candlelight Concerts': 'Live Music · 1.2km away',
+    'The Piano Man Jazz Club': 'Jazz Bar · 0.9km away',
+    'LoCol by Subko': 'Specialty Coffee · 0.8km away',
+    "Pete's Deli": 'Gourmet Sandwiches · 0.7km away',
+    'Dumbo Deli': 'Deli · 1.1km away'
+  };
+  activeDate.venueCategory = catMap[name] || '· nearby';
+  document.getElementById('propose-venue-name').textContent = name;
+  document.getElementById('propose-icon').textContent = icon;
+  const banner = document.getElementById('propose-banner');
+  banner.className = 'propose-venue-banner ' + bgClass;
+  goTo('screen-propose');
+}
+
+// ============ DATE PICKERS ============
+const dayMap = {
+  '18': { short: 'Tue, 18 Mar', full: 'Tuesday, March 18' },
+  '19': { short: 'Wed, 19 Mar', full: 'Wednesday, March 19' },
+  '20': { short: 'Thu, 20 Mar', full: 'Thursday, March 20' },
+  '21': { short: 'Fri, 21 Mar', full: 'Friday, March 21' },
+  '22': { short: 'Sat, 22 Mar', full: 'Saturday, March 22' },
+  '23': { short: 'Sun, 23 Mar', full: 'Sunday, March 23' }
+};
+function selectDay(el) {
+  document.querySelectorAll('.day-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  const dateNum = el.querySelector('.day-chip-date').textContent.trim();
+  if (dayMap[dateNum]) {
+    activeDate.day = dayMap[dateNum].short;
+    activeDate.dayFull = dayMap[dateNum].full;
+  }
+}
+function selectTime(el) {
+  document.querySelectorAll('.time-chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  activeDate.time = el.textContent.trim();
+}
+function toggleCat(el) {
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ============ TOAST ============
+let toastTimeout;
+function showToast(msg) {
+  const screen = screenStack[screenStack.length - 1];
+  let toast = document.getElementById('discover-toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.className = 'toast';
+    toast.id = 'global-toast';
+    document.getElementById('app').appendChild(toast);
+  }
+  toast.style.cssText = `position:absolute;bottom:100px;left:20px;right:20px;background:var(--charcoal);color:white;border-radius:var(--radius-md);padding:14px 18px;font-size:14px;text-align:center;z-index:9999;transition:all 0.3s;opacity:0;transform:translateY(16px)`;
+  toast.textContent = msg;
+  clearTimeout(toastTimeout);
+  setTimeout(() => { toast.style.opacity = '1'; toast.style.transform = 'translateY(0)'; }, 10);
+  toastTimeout = setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translateY(16px)'; }, 2500);
+}
+
+// Prevent scroll bounce
+document.addEventListener('touchmove', function(e) {
+  if (e.target.closest('.scroll-content, .setup-body, .chat-messages, .matches-list, .mutual-list, .propose-body, .profile-menu, .explore-grid, .profile-body')) return;
+  e.preventDefault();
+}, { passive: false });
+</script>
+</body>
+</html>
